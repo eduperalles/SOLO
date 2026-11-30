@@ -507,6 +507,7 @@
       <button class="users-tab ${settingsTab === 'access' ? 'active' : ''}" type="button" role="tab" data-settings-tab="access" aria-selected="${settingsTab === 'access'}">Acessos</button>
       <button class="users-tab ${settingsTab === 'drive' ? 'active' : ''}" type="button" role="tab" data-settings-tab="drive" aria-selected="${settingsTab === 'drive'}">BD DRIVE</button>
       <button class="users-tab ${settingsTab === 'alerts' ? 'active' : ''}" type="button" role="tab" data-settings-tab="alerts" aria-selected="${settingsTab === 'alerts'}">Alertas</button>
+      <button class="users-tab ${settingsTab === 'social' ? 'active' : ''}" type="button" role="tab" data-settings-tab="social" aria-selected="${settingsTab === 'social'}">Social</button>
     </div>
     <section class="content-card users-tab-panel" data-settings-panel="access" ${settingsTab === 'access' ? '' : 'hidden'}>
       <div class="card-head"><div><h2>Acessos por usuário</h2><p>Selecione um usuário pela lupa e defina os módulos disponíveis.</p></div></div>
@@ -610,12 +611,17 @@
         <button class="button primary" type="submit">Salvar alertas</button>
         <p id="alerts-feedback" role="status"></p>
       </form>
+    </section>
+    <section class="content-card users-tab-panel" data-settings-panel="social" ${settingsTab === 'social' ? '' : 'hidden'}>
+      <div class="card-head"><div><h2>Social — Instagram da SOLO</h2><p>Conecte o Instagram e escolha como o feed aparece no site.</p></div></div>
+      <div class="settings-content" id="social-settings"></div>
     </section>`;
 
     bindSiteAlerts();
     workspace.querySelectorAll('[data-settings-tab]').forEach(button => button.addEventListener('click', () => {
       settingsTab = button.dataset.settingsTab;
       if(settingsTab === 'drive') void loadDriveInventory();
+      if(settingsTab === 'social') void window.SoloSocialSettings.mount(workspace.querySelector('#social-settings'),api);
       workspace.querySelectorAll('[data-settings-tab]').forEach(tab => {
         const active = tab.dataset.settingsTab === settingsTab;
         tab.classList.toggle('active', active);
@@ -629,6 +635,7 @@
     document.querySelector('#find-access-user')?.addEventListener('click', openUserPicker);
     if (selectedAccess) renderAccessEditor();
     if(settingsTab === 'drive') void loadDriveInventory();
+    if(settingsTab === 'social') void window.SoloSocialSettings.mount(workspace.querySelector('#social-settings'),api);
   }
   function bindSiteAlerts() {
     const form = workspace.querySelector('#site-alerts-form');
@@ -2388,7 +2395,9 @@
       paintIdentity();
       paintAccess();
       panelTransport.prime(initial.reads,initial.results);
-      const firstPage = initial.page;
+      const openSocial=new URLSearchParams(location.search).get('settings') === 'social' && canAccess('settings');
+      if(openSocial)settingsTab='social';
+      const firstPage = openSocial ? 'settings' : initial.page;
       if (firstPage) await navigate(firstPage);
 
       else {

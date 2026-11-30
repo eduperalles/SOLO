@@ -18,6 +18,7 @@ function file(id,name,content) { const f={getId:()=>id,getName:()=>name,getBlob:
 let sequence=0;
 const context=vm.createContext({console,Date,PropertiesService:{getScriptProperties:()=>({getProperty:key=>props.get(key),setProperty:(key,value)=>props.set(key,value)})},LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},Utilities:{parseCsv,getUuid:()=>`generated-${++sequence}`},DriveApp:{getFileById:id=>files.get(id),getFolderById:()=>({getFilesByName:name=>{let found=[...files.values()].filter(f=>f.getName()===name);return {hasNext:()=>found.length>0,next:()=>found.shift()};},createFile:(name,content)=>file(`file-${++sequence}`,name,content)})}});
 vm.runInContext(fs.readFileSync('apps-script/Code.gs','utf8'),context);
+vm.runInContext(fs.readFileSync('apps-script/Instagram.gs','utf8'),context);
 function run(code){return vm.runInContext(code,context);}
 file('users','usuarios.csv',run(`csv_(USERS_COLUMNS_, [{id:'admin',nome:'Admin',email:'admin@example.invalid',perfil:'admin',status:'ativo'}, {id:'operator',nome:'Operador',email:'operator@example.invalid',perfil:'operador',status:'ativo'}, {id:'other',nome:'Outro',email:'other@example.invalid',perfil:'operador',status:'ativo'}])`));
 file('receivables','contas_receber.csv',run('csv_(FINANCE_COLUMNS_,[])'));

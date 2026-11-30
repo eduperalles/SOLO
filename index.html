@@ -706,6 +706,8 @@
   <link rel="stylesheet" href="assets/checkout.css?v=20261119-orders2">
   <script src="assets/config.js"></script>
   <link rel="stylesheet" href="assets/site-alerts.css?v=20261130-alerts">
+  <link rel="stylesheet" href="assets/instagram.css?v=20261130-social">
+  <script src="assets/instagram-feed.js?v=20261130-social" defer></script>
   <script src="assets/site-alerts.js?v=20261130-alerts" defer></script>
   <script src="assets/checkout.js?v=20261130-alerts" defer></script>
   <script src="assets/site-menu.js?v=20261119-menu-site" defer></script>
@@ -734,6 +736,7 @@
                 <li><a href="#bistro">Bistrô</a></li>
                 <li><a href="#estacao">Estação</a></li>
                 <li id="nav-item-custom" style="display:none;"><a href="#custom-section" id="nav-link-custom">Opção</a></li>
+                <li id="nav-instagram" hidden><a href="#instagram-section">Instagram</a></li>
                 <li><a href="#contact">Contato</a></li>
             </ul>
 
@@ -757,6 +760,7 @@
                 <li><a href="#bistro" onClick="toggleMobileMenu()">Bistrô</a></li>
                 <li><a href="#estacao" onClick="toggleMobileMenu()">Estação</a></li>
                 <li id="mobile-nav-item-custom" style="display:none;"><a href="#custom-section" id="mobile-nav-link-custom" onClick="toggleMobileMenu()">Opção</a></li>
+                <li id="mobile-nav-instagram" hidden><a href="#instagram-section">Instagram</a></li>
                 <li><a href="#contact" onClick="toggleMobileMenu()">Contato</a></li>
                 <li><a href="login.html" onClick="toggleMobileMenu()">Área do painel</a></li>
             </ul>
@@ -941,6 +945,11 @@
                 </div>
         </div>
     </div>
+
+<section id="instagram-section" class="ig-section" hidden aria-labelledby="instagram-title">
+    <div class="ig-heading"><h2 id="instagram-title">Instagram</h2><p>Um pouco dos nossos sabores, encontros e momentos.</p><a id="instagram-profile" href="https://www.instagram.com/solo.atelieartesanal/" target="_blank" rel="noopener noreferrer">Instagram da SOLO</a></div>
+    <div id="instagram-feed" aria-live="polite"></div>
+</section>
 
 <footer id="contact">
         <div class="footer-grid">

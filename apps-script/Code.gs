@@ -18,7 +18,7 @@ function doGet(event) {
   if (action === 'recordVisit' || action === 'getDailyVisits') {
     return json_({ ok: true, data: handleDailyVisits_(action === 'recordVisit') });
   }
-  return json_({ok:true,data:{service:'SOLO admin API',configured:!!props.getProperty('USERS_FILE_ID'),moduleAccess:3,panelReads:1,siteAlerts:1,supplierDetails:1,kits:1,productMeasures:1,orders:!!props.getProperty('ORDERS_FILE_ID'),customerPortal:1,clients:!!props.getProperty('CLIENTS_FILE_ID'),suppliers:!!props.getProperty('SUPPLIERS_FILE_ID'),products:!!props.getProperty('PRODUCTS_FILE_ID'),coupons:!!props.getProperty('COUPONS_FILE_ID'),siteMenu:!!props.getProperty('MENU_CONFIG_FILE_ID'),settings:!!props.getProperty('SETTINGS_FILE_ID')}});
+  return json_({ok:true,data:{service:'SOLO admin API',configured:!!props.getProperty('USERS_FILE_ID'),moduleAccess:3,panelReads:1,siteAlerts:1,instagramSocial:1,supplierDetails:1,kits:1,productMeasures:1,orders:!!props.getProperty('ORDERS_FILE_ID'),customerPortal:1,clients:!!props.getProperty('CLIENTS_FILE_ID'),suppliers:!!props.getProperty('SUPPLIERS_FILE_ID'),products:!!props.getProperty('PRODUCTS_FILE_ID'),coupons:!!props.getProperty('COUPONS_FILE_ID'),siteMenu:!!props.getProperty('MENU_CONFIG_FILE_ID'),settings:!!props.getProperty('SETTINGS_FILE_ID')}});
 }
 
 function doPost(event) {
@@ -66,9 +66,18 @@ function dispatch_(request) {
   try { return dispatchAction_(request); } finally { PANEL_READ_MEMO_ = previous; }
 }
 function dispatchAction_(request, trustedActor) {
-  const publicActions = ['getSiteAlerts','login','placeOrder','requestCustomerCode','verifyCustomerCode','customerOrders','customerLogout','getSiteMenuData','submitBudgetRequest','validateCoupon','recordVisit','getDailyVisits'];
+  const publicActions = ['getSocialConfig','getInstagramFeed','getSiteAlerts','login','placeOrder','requestCustomerCode','verifyCustomerCode','customerOrders','customerLogout','getSiteMenuData','submitBudgetRequest','validateCoupon','recordVisit','getDailyVisits'];
   const actor = trustedActor || (publicActions.includes(request.action) ? null : auth_(request.token));
   switch (request.action) {
+    case 'getSocialConfig': return igPublicConfig_();
+    case 'getInstagramFeed': return igFeed_(null);
+    case 'getSocialAdmin': return igAdminConfig_(actor);
+    case 'saveSocialConfig': return igSave_(actor,request.record || {});
+    case 'beginInstagramConnect': return igBegin_(actor,request);
+    case 'completeInstagramConnect': return igComplete_(actor,request);
+    case 'testInstagramConnection': return igTest_(actor);
+    case 'disconnectInstagram': return igDisconnect_(actor,request);
+    case 'getInstagramFeedAdmin': return igFeed_(actor);
     case 'getSiteAlerts': return publicSiteAlerts_();
     case 'getSiteAlertsAdmin': admin_(actor); return readSiteAlerts_();
     case 'saveSiteAlerts': return saveSiteAlerts_(actor, request.record || {});
@@ -1756,7 +1765,7 @@ function deleteKit_(actor,id,version) {
 }
 
 // Leituras agrupadas: autenticação e permissões atuais em toda requisição.
-const PANEL_READ_ACTIONS_ = ['getSiteAlertsAdmin','getDashboardStats','getDriveInventory','validateSession','listUsers','listClients','listSuppliers','listProducts','listKits','listKitProducts','listCoupons','listOrders','listFinanceReceivables','listFinancePayables','getSiteMenuAdmin','getModuleAccess','getMyProfile','getMyProfilePhoto','getUserPhotos'];
+const PANEL_READ_ACTIONS_ = ['getSocialAdmin','getSiteAlertsAdmin','getDashboardStats','getDriveInventory','validateSession','listUsers','listClients','listSuppliers','listProducts','listKits','listKitProducts','listCoupons','listOrders','listFinanceReceivables','listFinancePayables','getSiteMenuAdmin','getModuleAccess','getMyProfile','getMyProfilePhoto','getUserPhotos'];
 function panelRead_(actor, reads) {
   if (!Array.isArray(reads) || !reads.length || reads.length > 20 || reads.some(read=>!read || !PANEL_READ_ACTIONS_.includes(read.action))) throw Error('Consulta agrupada inválida.');
   const user = publicUser_(actor);
