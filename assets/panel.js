@@ -25,6 +25,7 @@
   let cardPhotos = [];
   let selectedAccess = null;
   let settingsTab = 'access';
+  let siteAlerts = {};
   const canAccess = page => user?.access?.[page] === true;
   function paintAccess() {
     document.querySelectorAll('[data-page]').forEach(button => button.hidden = !canAccess(button.dataset.page));
@@ -496,7 +497,7 @@
     selectedAccess = null;
     workspace.innerHTML = '<div class="workspace-state">Carregando configurações…</div>';
     try {
-      users = await api('listUsers');
+      [users, siteAlerts] = await Promise.all([api('listUsers'), api('getSiteAlertsAdmin')]);
       if (activePage !== 'settings') return;
       renderSettings();
     } catch (error) { if (activePage === 'settings') workspace.innerHTML = `<div class="workspace-state">${escapeHtml(error.message)}</div>`; }
@@ -505,6 +506,7 @@
     workspace.innerHTML = `<div class="users-tabs" role="tablist" aria-label="Configurações">
       <button class="users-tab ${settingsTab === 'access' ? 'active' : ''}" type="button" role="tab" data-settings-tab="access" aria-selected="${settingsTab === 'access'}">Acessos</button>
       <button class="users-tab ${settingsTab === 'drive' ? 'active' : ''}" type="button" role="tab" data-settings-tab="drive" aria-selected="${settingsTab === 'drive'}">BD DRIVE</button>
+      <button class="users-tab ${settingsTab === 'alerts' ? 'active' : ''}" type="button" role="tab" data-settings-tab="alerts" aria-selected="${settingsTab === 'alerts'}">Alertas</button>
     </div>
     <section class="content-card users-tab-panel" data-settings-panel="access" ${settingsTab === 'access' ? '' : 'hidden'}>
       <div class="card-head"><div><h2>Acessos por usuário</h2><p>Selecione um usuário pela lupa e defina os módulos disponíveis.</p></div></div>
@@ -595,8 +597,22 @@
           </div>
         </div>
       </div>
+    </section>
+    <section class="content-card users-tab-panel" data-settings-panel="alerts" ${settingsTab === 'alerts' ? '' : 'hidden'}>
+      <div class="card-head"><div><h2>Alertas do site</h2><p>Configure a mensagem e os momentos em que ela será exibida.</p></div></div>
+      <form id="site-alerts-form" class="settings-content">
+        <button id="alerts-toggle" class="button" type="button" aria-pressed="${!!siteAlerts.ativo}">${siteAlerts.ativo ? 'Desativar alertas' : 'Ativar alertas'}</button>
+        <p id="alerts-state" class="helper">${siteAlerts.ativo ? 'Alertas ativados' : 'Alertas desativados'}</p>
+        <fieldset id="alerts-fields" ${siteAlerts.ativo ? '' : 'disabled'} style="border:0;padding:0;margin:20px 0">
+          <div class="field"><label for="alerts-text">Mensagem</label><textarea id="alerts-text" rows="6" maxlength="2000" required placeholder="Digite a mensagem que será exibida no site">${escapeHtml(siteAlerts.texto || '')}</textarea><small class="helper">Até 2000 caracteres. As quebras de linha serão preservadas.</small></div>
+          ${[['ao_abrir','Exibir mensagem ao abrir o site'],['ao_finalizar','Exibir mensagem ao finalizar pedido (bloqueia a finalização)'],['ao_contato','Exibir mensagem ao clicar em Contato no menu']].map(([key,label]) => `<label style="display:flex;gap:10px;align-items:center;margin:18px 0"><input style="width:auto" type="checkbox" name="${key}" ${siteAlerts[key] ? 'checked' : ''}>${label}</label>`).join('')}
+        </fieldset>
+        <button class="button primary" type="submit">Salvar alertas</button>
+        <p id="alerts-feedback" role="status"></p>
+      </form>
     </section>`;
 
+    bindSiteAlerts();
     workspace.querySelectorAll('[data-settings-tab]').forEach(button => button.addEventListener('click', () => {
       settingsTab = button.dataset.settingsTab;
       if(settingsTab === 'drive') void loadDriveInventory();
@@ -613,6 +629,31 @@
     document.querySelector('#find-access-user')?.addEventListener('click', openUserPicker);
     if (selectedAccess) renderAccessEditor();
     if(settingsTab === 'drive') void loadDriveInventory();
+  }
+  function bindSiteAlerts() {
+    const form = workspace.querySelector('#site-alerts-form');
+    const toggle = form.querySelector('#alerts-toggle');
+    toggle.addEventListener('click', () => {
+      const active = toggle.getAttribute('aria-pressed') !== 'true';
+      toggle.setAttribute('aria-pressed', String(active));
+      toggle.textContent = active ? 'Desativar alertas' : 'Ativar alertas';
+      form.querySelector('#alerts-state').textContent = active ? 'Alertas ativados — salve para aplicar' : 'Alertas desativados — salve para aplicar';
+      form.querySelector('#alerts-fields').disabled = !active;
+    });
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const feedback = form.querySelector('#alerts-feedback');
+      const record = {ativo:toggle.getAttribute('aria-pressed') === 'true',texto:form.querySelector('#alerts-text').value,version:siteAlerts.version};
+      ['ao_abrir','ao_finalizar','ao_contato'].forEach(key => record[key] = form.elements[key].checked);
+      const button = form.querySelector('[type="submit"]');
+      button.disabled = true; toggle.disabled = true;
+      try {
+        siteAlerts = await api('saveSiteAlerts', {record});
+        feedback.textContent = 'Alertas salvos com sucesso.';
+        form.querySelector('#alerts-state').textContent = siteAlerts.ativo ? 'Alertas ativados' : 'Alertas desativados';
+      } catch (error) { feedback.textContent = error.message; }
+      finally { button.disabled = false; toggle.disabled = false; }
+    });
   }
   function driveInventoryRows() {
     if(!driveFiles) return '<tr><td colspan="5" class="empty">Consultando tamanhos dos arquivos CSV…</td></tr>';

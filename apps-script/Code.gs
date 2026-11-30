@@ -18,7 +18,7 @@ function doGet(event) {
   if (action === 'recordVisit' || action === 'getDailyVisits') {
     return json_({ ok: true, data: handleDailyVisits_(action === 'recordVisit') });
   }
-  return json_({ok:true,data:{service:'SOLO admin API',configured:!!props.getProperty('USERS_FILE_ID'),moduleAccess:3,panelReads:1,supplierDetails:1,kits:1,productMeasures:1,orders:!!props.getProperty('ORDERS_FILE_ID'),customerPortal:1,clients:!!props.getProperty('CLIENTS_FILE_ID'),suppliers:!!props.getProperty('SUPPLIERS_FILE_ID'),products:!!props.getProperty('PRODUCTS_FILE_ID'),coupons:!!props.getProperty('COUPONS_FILE_ID'),siteMenu:!!props.getProperty('MENU_CONFIG_FILE_ID'),settings:!!props.getProperty('SETTINGS_FILE_ID')}});
+  return json_({ok:true,data:{service:'SOLO admin API',configured:!!props.getProperty('USERS_FILE_ID'),moduleAccess:3,panelReads:1,siteAlerts:1,supplierDetails:1,kits:1,productMeasures:1,orders:!!props.getProperty('ORDERS_FILE_ID'),customerPortal:1,clients:!!props.getProperty('CLIENTS_FILE_ID'),suppliers:!!props.getProperty('SUPPLIERS_FILE_ID'),products:!!props.getProperty('PRODUCTS_FILE_ID'),coupons:!!props.getProperty('COUPONS_FILE_ID'),siteMenu:!!props.getProperty('MENU_CONFIG_FILE_ID'),settings:!!props.getProperty('SETTINGS_FILE_ID')}});
 }
 
 function doPost(event) {
@@ -66,9 +66,12 @@ function dispatch_(request) {
   try { return dispatchAction_(request); } finally { PANEL_READ_MEMO_ = previous; }
 }
 function dispatchAction_(request, trustedActor) {
-  const publicActions = ['login','placeOrder','requestCustomerCode','verifyCustomerCode','customerOrders','customerLogout','getSiteMenuData','submitBudgetRequest','validateCoupon','recordVisit','getDailyVisits'];
+  const publicActions = ['getSiteAlerts','login','placeOrder','requestCustomerCode','verifyCustomerCode','customerOrders','customerLogout','getSiteMenuData','submitBudgetRequest','validateCoupon','recordVisit','getDailyVisits'];
   const actor = trustedActor || (publicActions.includes(request.action) ? null : auth_(request.token));
   switch (request.action) {
+    case 'getSiteAlerts': return publicSiteAlerts_();
+    case 'getSiteAlertsAdmin': admin_(actor); return readSiteAlerts_();
+    case 'saveSiteAlerts': return saveSiteAlerts_(actor, request.record || {});
     case 'getDashboardStats': return getDashboardStats_(actor);
     case 'getDriveInventory': return getDriveInventory_(actor);
     case 'panelRead': return panelRead_(actor,request.reads);
@@ -1541,12 +1544,14 @@ function finishOrder_(order, orders) {
   saveOrders_(orders);
 }
 function placeOrder_(request) {
+  assertOrdersAllowed_();
   const key = String(request.idempotency_key || '');
   if (!/^[a-zA-Z0-9-]{20,80}$/.test(key)) throw Error('Identificador de pedido inválido. Atualize a página.');
   const input = cleanOrder_(request.record || {});
   // Não usa preços ou nomes enviados pelo navegador como fonte do financeiro.
   const fingerprint = digest_(JSON.stringify({...input,itens:input.itens.map(item => ({id:item.id,quantidade:item.quantidade}))}));
   return withLock_(() => {
+    assertOrdersAllowed_();
     const orders = readOrders_();
     let order = orders.find(row => row.chave_idempotencia === key);
     if (order && order.payload_hash !== fingerprint) throw Error('Este envio já pertence a outro pedido. Reabra a finalização.');
@@ -1751,7 +1756,7 @@ function deleteKit_(actor,id,version) {
 }
 
 // Leituras agrupadas: autenticação e permissões atuais em toda requisição.
-const PANEL_READ_ACTIONS_ = ['getDashboardStats','getDriveInventory','validateSession','listUsers','listClients','listSuppliers','listProducts','listKits','listKitProducts','listCoupons','listOrders','listFinanceReceivables','listFinancePayables','getSiteMenuAdmin','getModuleAccess','getMyProfile','getMyProfilePhoto','getUserPhotos'];
+const PANEL_READ_ACTIONS_ = ['getSiteAlertsAdmin','getDashboardStats','getDriveInventory','validateSession','listUsers','listClients','listSuppliers','listProducts','listKits','listKitProducts','listCoupons','listOrders','listFinanceReceivables','listFinancePayables','getSiteMenuAdmin','getModuleAccess','getMyProfile','getMyProfilePhoto','getUserPhotos'];
 function panelRead_(actor, reads) {
   if (!Array.isArray(reads) || !reads.length || reads.length > 20 || reads.some(read=>!read || !PANEL_READ_ACTIONS_.includes(read.action))) throw Error('Consulta agrupada inválida.');
   const user = publicUser_(actor);
@@ -1804,4 +1809,32 @@ function cleanSupplierWebsite_(value) {
   if(!/^[a-z][a-z0-9+.-]*:/i.test(url))url='https://'+url;
   if(url.length>500 || !/^https?:\/\/[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::[0-9]{1,5})?(?:[/?#][^\s<>"']*)?$/i.test(url))throw Error('Informe um website válido com http:// ou https://.');
   return url;
+}
+
+// Alertas públicos: somente administradores podem alterar a configuração.
+function readSiteAlerts_() {
+  const raw = PropertiesService.getScriptProperties().getProperty('SITE_ALERTS_CONFIG');
+  return raw ? JSON.parse(raw) : {ativo:false,texto:'',ao_abrir:false,ao_finalizar:false,ao_contato:false,version:''};
+}
+function publicSiteAlerts_() {
+  const config = readSiteAlerts_();
+  return config.ativo ? config : {ativo:false,texto:'',ao_abrir:false,ao_finalizar:false,ao_contato:false};
+}
+function saveSiteAlerts_(actor, input) {
+  admin_(actor);
+  return withLock_(() => {
+    const current = readSiteAlerts_();
+    if (String(input.version || '') !== current.version) throw Error('Alertas atualizados por outra sessão. Reabra Configurações.');
+    if (['ativo','ao_abrir','ao_finalizar','ao_contato'].some(key => typeof input[key] !== 'boolean')) throw Error('Opções de alerta inválidas.');
+    const texto = String(input.texto || '').trim();
+    if (texto.length > 2000) throw Error('A mensagem deve ter até 2000 caracteres.');
+    if (input.ativo && (!texto || !input.ao_abrir && !input.ao_finalizar && !input.ao_contato)) throw Error('Informe a mensagem e selecione onde exibir o alerta.');
+    const config = {ativo:input.ativo,texto,ao_abrir:input.ao_abrir,ao_finalizar:input.ao_finalizar,ao_contato:input.ao_contato,version:Utilities.getUuid()};
+    PropertiesService.getScriptProperties().setProperty('SITE_ALERTS_CONFIG', JSON.stringify(config));
+    return config;
+  });
+}
+function assertOrdersAllowed_() {
+  const config = publicSiteAlerts_();
+  if (config.ativo && config.texto && config.ao_finalizar) throw Error(config.texto);
 }

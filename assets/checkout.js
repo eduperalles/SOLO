@@ -1,5 +1,6 @@
 (() => {
   let busy = false;
+  let checking = false;
   const field = id => document.getElementById(id);
   const digits = value => String(value || '').replace(/\D/g, '');
   const phoneMask = value => {
@@ -33,7 +34,9 @@
     const key=crypto.randomUUID(); localStorage.setItem('solo_order_attempt',JSON.stringify({fingerprint,key}));return key;
   }
   async function place(record, onSaved) {
-    if (busy) return;
+    if (busy || checking) return;
+    checking = true;
+    try { if (await window.SoloAlerts?.check('ao_finalizar')) return; } finally { checking = false; }
     for (const id of ['clientName','clientEmail','clientPhone']) if (!field(id)?.reportValidity()) return;
     record.whatsapp=digits(record.whatsapp); record.cep=digits(record.cep);record.email=record.email.trim().toLowerCase();
     if (!/^\d{10,11}$/.test(record.whatsapp)) { field('clientPhone').setCustomValidity('Informe o WhatsApp com DDD, com 10 ou 11 números.');field('clientPhone').reportValidity();field('clientPhone').setCustomValidity('');return; }

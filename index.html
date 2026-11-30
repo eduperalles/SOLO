@@ -705,7 +705,9 @@
     </style>
   <link rel="stylesheet" href="assets/checkout.css?v=20261119-orders2">
   <script src="assets/config.js"></script>
-  <script src="assets/checkout.js?v=20261119-orders" defer></script>
+  <link rel="stylesheet" href="assets/site-alerts.css?v=20261130-alerts">
+  <script src="assets/site-alerts.js?v=20261130-alerts" defer></script>
+  <script src="assets/checkout.js?v=20261130-alerts" defer></script>
   <script src="assets/site-menu.js?v=20261119-menu-site" defer></script>
 </head>
 <body>
@@ -1632,7 +1634,8 @@
             }
         }
 
-        function openCheckoutModal() {
+        async function openCheckoutModal() {
+            if (await window.SoloAlerts?.check('ao_finalizar')) return;
             if (cart.length === 0) return alert("Seu carrinho está vazio!");
             
             // VERIFICAÇÃO DE VALOR MÍNIMO
