@@ -70,20 +70,32 @@
         .mobile-nav a { text-decoration: none; color: var(--primary); font-size: 1.1rem; font-weight: 600; text-transform: uppercase; }
 
         /* --- Hero --- */
-        .hero { 
-            height: 100vh; 
+        .hero {
+            position: relative;
+            isolation: isolate;
+            overflow: hidden;
+            height: 100vh;
             min-height: 520px;
-            background-image: url('bgground.png');
-            background-size: cover;
-            background-position: center center;
-            background-repeat: no-repeat;
-            background-attachment: scroll;
-            display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 1rem; 
+            background-color: #342418;
+            display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 1rem;
         }
-        @media (min-width: 769px) {
-            .hero {
-                background-attachment: fixed;
-            }
+        .hero::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background: url('banner.png') center center / cover no-repeat;
+            transform: translate3d(6%, 0, 0) scale(1.16);
+            animation: heroPan 12s ease-in-out infinite alternate;
+        }
+        @keyframes heroPan {
+            from { transform: translate3d(6%, 0, 0) scale(1.16); }
+            to { transform: translate3d(-6%, 0, 0) scale(1.16); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .hero::before { animation: none; transform: none; }
+            .hero .hero-content { animation: none; }
         }
         .hero-content { 
             max-width: 800px; animation: fadeUp 1s ease-out; background: rgba(255, 255, 255, 0.95);
@@ -494,12 +506,6 @@
 
         /* --- Responsive --- */
         @media (max-width: 768px) {
-            .hero {
-                background-attachment: scroll !important;
-                background-position: center center !important;
-                background-size: cover !important;
-                background-repeat: no-repeat !important;
-            }
             .hero h1 { font-size: 2.3rem; }
             .hero-content { padding: 2rem 1.2rem; }
             .nav-links { display: none; } 
