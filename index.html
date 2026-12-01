@@ -118,6 +118,29 @@
         .about-grid, .bistro-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; }
         .about-img img { width: 100%; border-radius: 4px; filter: grayscale(100%); transition: var(--transition); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
         .about-img img:hover { filter: grayscale(0); }
+        #about .about-img {
+            overflow: hidden;
+            border-radius: 4px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        #about .about-img img {
+            display: block;
+            border-radius: 0;
+            box-shadow: none;
+            transform: scale(1.12);
+            transform-origin: center center;
+            animation: atelierZoom 10s ease-in-out infinite alternate;
+            animation-play-state: paused;
+        }
+        #about .about-img.is-visible img { animation-play-state: running; }
+        @keyframes atelierZoom {
+            from { transform: scale(1.12); }
+            to { transform: scale(1); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #about .about-img img { animation: none; transform: none; }
+        }
+
         
         .bistro-img img { width: 100%; aspect-ratio: 1/1; object-fit: cover; border-radius: 4px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); transition: var(--transition); }
         .bistro-img img:hover { transform: scale(1.02); }
@@ -1792,5 +1815,6 @@
         }
         updateDailyVisits();
     </script>
+    <script src="assets/about-motion.js" defer></script>
 </body>
 </html>
