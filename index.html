@@ -738,6 +738,7 @@
   <link rel="stylesheet" href="assets/instagram.css?v=20261130-social">
   <script src="assets/instagram-feed.js?v=20261130-social" defer></script>
   <script src="assets/site-alerts.js?v=20261130-alerts" defer></script>
+  <script src="assets/custom-catalog.js?v=20261204" defer></script>
   <script src="assets/checkout.js?v=20261130-alerts" defer></script>
   <script src="assets/site-menu.js?v=20261119-menu-site" defer></script>
 </head>
@@ -1355,71 +1356,31 @@
                 id: 'paes',
                 name: 'Pães Artesanais',
                 img: 'https://images.unsplash.com/photo-1549931319-a545dcf3bc73?q=80&w=2070&auto=format&fit=crop',
-                items: [
-                    { id: 201, name: "Pão Italiano (100g)", desc: "Legítima Fermentação natural.", price: 3.99, img: "https://images.unsplash.com/photo-1585478259715-876a6a81fc08?q=80&w=2072&auto=format&fit=crop" },
-                    { id: 202, name: "Pão Australiano (100g)", desc: "Adocicado e macio.", price: 3.99, img: "https://www.sabornamesa.com.br/media/k2/items/cache/96bf577e2682bc7925dad067c2022909_XL.jpg" },
-                    { id: 203, name: "Mini Pão Francês", desc: "2 Unidades.", price: 3.80, img: "monte_mini_paes.png" }
-                ]
+                items: []
             },
             {
                 id: 'queijos',
                 name: 'Queijos Finos',
                 img: 'https://images.unsplash.com/photo-1452195100486-9cc805987862?q=80&w=2069&auto=format&fit=crop',
-                items: [
-                    { id: 204, name: "Queijo Brie (20g)", desc: "De origem francesa e maturação delicada, o Brie possui uma massa de textura macia e amanteigada que derrete na boca.", price: 4.00, img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTYD_FAt7WLotWqsyvod75X_JMVJJHRH7m_8A&s" },
-                    { id: 205, name: "Queijo Gorgonzola (30g)", desc: "Com textura cremosa e sabor intenso e salgado, o Gorgonzola é versátil", price: 5.50, img: "https://s2-cbn.glbimg.com/v4vPnbNKvzH6uemBrLXcHxcyde4=/0x0:1600x1066/924x0/smart/filters:strip_icc()/i.s3.glbimg.com/v1/AUTH_d975fad146a14bbfad9e763717b09688/internal_photos/bs/2024/Z/6/QLOhD2TQSrcuq9RYCT5w/queijo-1.jfif" },
-                    { id: 206, name: "Queijo Gouda c/ervas (40g)", desc: "Porção individual de queijo tipo Gouda artesanal, de textura macia e sabor suave, harmoniosamente temperado com uma seleção especial de ervas finas.", price: 5.00, img: "monte_queijogouda_ervasfinas.jpg" },
-                    { id: 207, name: "Queijo Provolone (20g)", desc: "Possui sabor intenso e defumado, sendo o par ideal para cervejas artesanais mais encorpadas ou vinhos tintos.", price: 3.50, img: "https://images.tcdn.com.br/img/img_prod/1049139/provolone_defumado_aprox_280g_d_or_1240_1_b933c591f4b6eddc2cd5832709262f6f.jpg" },
-                    { id: 208, name: "Queijo Provolone c/orégano (40g)", desc: "A intensidade do nosso tradicional Provolone defumado encontra o aroma inconfundível do orégano selecionado.", price: 5.50, img: "monte_queijoprovolone_oregano.png" },
-                    { id: 209, name: "Queijo Emmental (40g)", desc: "Possui um sabor suave, levemente adocicado e com notas marcantes de nozes e amêndoas.", price: 5.50, img: "monte_queijoemmental.jpg" },
-                    { id: 210, name: "Palito Queijo Mussarela Condimentado (20g)", desc: "Bastões de queijo mussarela de alta qualidade, temperados com um mix exclusivo de especiarias.", price: 7.00, img: "monte_palitoqueijo_mussarelacond.jpg" },
-                    { id: 211, name: "Queijo Minas Especial (30g)", desc: "Frescor e leveza prontos para servir. Nosso Queijo Minas Especial é ideal para quem busca uma alimentação equilibrada sem abrir mão do sabor.", price: 6.00, img: "monte_queijominas_especial.png" },
-					{ id: 212, name: "Bolacha de Queijo Coalho Desidratado (40g)", desc: "A essência do Nordeste em uma mordida surpreendente. O queijo coalho é desidratado lentamente até atingir uma crocância perfeita, preservando seu sabor salgado característico e notas levemente tostadas. Uma experiência rústica e irresistível.", price: 11.50, img: "monte_bolacha_queijo_coalho.png" },
-					{ id: 213, name: "Bolacha de Provolone Desidratado (40g)", desc: "Intensidade e personalidade. O clássico queijo provolone transformado em lâminas crocantes que concentram todo o seu aroma defumado. O contraste ideal para harmonizar com nossas geleias de frutas ou uma fatia de charcutaria nobre.", price: 11.50, img: "monte_bolacha_provolone.png" }
-                ]
+                items: []
             },
             {
                 id: 'charcutaria',
                 name: 'Charcutaria',
                 img: 'https://acasadoprodutor.com.br/wp-content/uploads/2025/07/Como-e-feita-a-charcutaria.jpg',
-                items: [
-                    { id: 300, name: "Salame Italiano (40g)", desc: "O clássico que nunca falha. Com moagem média e maturação lenta, traz o equilíbrio perfeito entre a gordura entremeada e o tempero tradicional. Um sabor familiar, elevado ao nível artesanal.", price: 17.50, img: "monte_salame_italiano.png" },
-                    { id: 301, name: "Copa Duroc (40g)", desc: "Marmorização excepcional e maciez incomparável. Elaborada a partir da nobre linhagem Duroc, nossa Copa passa por um longo processo de cura, resultando em um sabor profundo e notas levemente amanteigadas.", price: 20.00, img: "monte_copa_duroc.png" },
-                    { id: 302, name: "Lonza Duroc (40g)", desc: "A elegância em fatias. Curada com um blend secreto de especiarias, a Lonza é magra, delicada e derrete na boca. Ideal para quem busca um sabor marcante, porém suave.", price: 20.00, img: "monte_lonza_duroc.png" },
-                    { id: 303, name: "Presunto Cru - Fiocco (40g)", desc: "O coração do presunto. O Fiocco é a parte mais nobre e suculenta da peça, curado artesanalmente até atingir uma doçura natural e uma textura sedosa que só o tempo proporciona.", price: 20.00, img: "monte_presunto_fiocco.png" },
-{ id: 304, name: "Lombo Defumado (40g)", desc: "A essência do fogo e do tempo. Com um perfil de sabor suave e defumação natural em madeiras nobres, nosso lombo é curado lentamente para garantir uma textura macia e um aroma irresistível. Uma escolha leve, sofisticada e que harmoniza perfeitamente com frutas e geléias cítricas.", price: 14.50, img: "monte_lombo_defumado.jpg" },
-{ id: 305, name: "Salame Jabuticaba (40g)", desc: "Uma assinatura ousada! A acidez e o perfume da jabuticaba brasileira encontram a intensidade da charcutaria tradicional, criando um contraste agridoce que surpreende o paladar.", price: 11.50, img: "monte_salame_jabuticaba.png" }
-                ]
+                items: []
             },
             {
                 id: 'extras',
                 name: 'Geleias & Extras',
                 img: 'https://images.tcdn.com.br/img/img_prod/1107609/geleia_de_morango_com_mel_43_1_daa40465f7fd9f8a301ec15acfbf7e62.jpg',
-                items: [
-                    { id: 400, name: "Geléia de Pimenta (50g)", desc: "O equilíbrio entre o doce e a picância. Feita com frutas selecionadas, é o toque final que desperta os sabores das carnes curadas e queijos intensos.", price: 11.60, img: "monte_geleia_pimenta.png" },
-                    { id: 401, name: "Torradas simples (7 Unid.)", desc: "Leves, neutras e artesanais. Criadas para serem o suporte perfeito, permitindo que o sabor da sua charcutaria e dos queijos seja o protagonista absoluto.", price: 4.00, img: "monte_torrada_simples.png" },
-                    { id: 402, name: "Biscoito de Linhaça com Alho (30g)", desc: "Saúde com personalidade. A base nutritiva da linhaça ganha um toque aromático de alho tostado, criando uma camada extra de sabor em cada mordida.", price: 4.50, img: "monte_biscoito_linhaca_alho.png" },
-					{ id: 403, name: "Mel - favo (50g)", desc: "Puro, direto da colmeia para a sua tábua. O favo traz uma textura única e a doçura autêntica que só a natureza consegue produzir sem interferências.", price: 7.00, img: "monte_mel_favo.png" },
-					{ id: 404, name: "Mix de Nuts (40g)", desc: "Uma seleção premium de castanhas torradas, trazendo diferentes texturas e a gordura boa que limpa o paladar entre um vinho e uma fatia de copa", price: 6.00, img: "monte_mix_nuts.png" },
-					{ id: 405, name: "Castanha de Caju (40g)", desc: "O clássico brasileiro na sua melhor versão. Graúda, levemente tostada e com aquela cremosidade única que só a castanha de caju de alta qualidade oferece.", price: 4.50, img: "monte_castanha_caju.png" },
-					{ id: 406, name: "Milho com Mostarda (30g)", desc: "Crocância máxima com um toque de ousadia. O grão de milho torrado é finalizado com o frescor da mostarda, sendo o acompanhamento perfeito para uma cerveja artesanal ou salames intensos.", price: 8.00, img: "monte_milho_mostarda.png" },
-					{ id: 407, name: "Chips de Beterraba (30g)", desc: "A cor intensa da terra em fatias finíssimas e crocantes. Um snack leve, naturalmente adocicado e visualmente deslumbrante na sua tábua.", price: 5.00, img: "monte_chips_beterraba.png" },
-					{ id: 408, name: "Chips de Abóbora (30g)", desc: "Delicadeza em cada lâmina. Com um sabor suave e rústico, trazem a essência do campo para o seu 'Monte o Seu', com zero aditivos.", price: 5.00, img: "monte_chips_abobora.png" },
-					{ id: 409, name: "Chips de Banana Picante (30g)", desc: "O contraste brasileiro que faltava. O dulçor da banana da terra encontra um toque sutil de pimenta, criando uma experiência sensorial surpreendente com queijos de mofo azul ou presunto cru.", price: 4.50, img: "monte_chips_banana.png" },
-					{ id: 410, name: "Chips de Jaca (30g)", desc: "Uma experiência tropical inesperada. A jaca é desidratada até atingir uma crocância leve e aerada, revelando um dulçor suave e notas aromáticas que remetem ao mel e frutas exóticas.", price: 7.50, img: "monte_chips_jaca.png" },
-					{ id: 411, name: "Macadamia com sal (30g)", desc: "A rainha das nozes na sua versão mais pura. Com uma textura incrivelmente amanteigada e um toque sutil de sal marinho, a macadâmia passa por uma tostagem leve para realçar sua doçura natural.", price: 6.00, img: "monte_macadamia_sal.png" },
-					{ id: 412, name: "Damasco (30g)", desc: "O equilíbrio doce e cítrico que sua tábua precisa. Nossos damascos são carnudos, macios e naturalmente doces, trazendo o frescor necessário para contrastar com a intensidade dos queijos curados e a complexidade da charcutaria nobre.", price: 7.00, img: "monte_damasco.png" },
-					{ id: 413, name: "Tâmara sem caroço (30g)", desc: "Com uma textura macia, carnuda e um sabor que remete ao caramelo, nossas tâmaras são cuidadosamente selecionadas para oferecer o contraste perfeito com a intensidade dos queijos curados. Um toque exótico e sofisticado que eleva qualquer harmonização.", price: 5.00, img: "monte_tamara.png" }
-                ]
+                items: []
             },
             {
                 id: 'pelucias',
                 name: 'Pelúcias & Mimos',
                 img: 'https://http2.mlstatic.com/D_Q_NP_2X_910788-MLB104804149804_012026-T.webp',
-                items: [
-                    { id: 218, name: "Coração de Pelúcia", desc: "Toque especial de carinho.", price: 15.00, img: "mimo_coracao.jpg" },
-                    { id: 219, name: "Ursinho de Pelúcia", desc: "Toque de amor e ternura.", price: 12.00, img: "mimo_ursinho.jpg" }
-                ]
+                items: []
             }
         ];
 
@@ -1524,7 +1485,7 @@
 
         function updateQtd(id, change) {
             const item = cart.find(c => c.id === id);
-            if (item) { item.qtd += change; if (item.qtd <= 0) { cart = cart.filter(c => c.id !== id); } }
+            if (item) { if (item.qtd + change > 99) return; item.qtd += change; if (item.qtd <= 0) { cart = cart.filter(c => c.id !== id); } }
             renderCart();
             if(document.getElementById('categoryModal').style.display === 'flex') {
                 renderCategoryItems();
@@ -1562,12 +1523,12 @@
             container.innerHTML = cart.map(item => `
                 <div class="cart-item">
                     <div>
-                        <h4 style="color: var(--primary);">${item.name}</h4>
+                        <h4 style="color: var(--primary);">${item.name}${item.dynamic ? ` (${item.porcao} ${item.unit})` : ''}</h4>
                         <span style="font-size: 0.9rem; color: var(--text-gray);">${item.qtd}x R$ ${item.price.toFixed(2).replace('.', ',')}</span>
                     </div>
                     <div>
-                        <button class="icon-btn" onclick="updateQtd(${item.id}, 1)" style="font-size: 0.8rem; margin: 0 5px;">+</button>
-                        <button class="icon-btn" onclick="updateQtd(${item.id}, -1)" style="font-size: 0.8rem; margin: 0 5px;">-</button>
+                        <button class="icon-btn" onclick="updateQtd(${JSON.stringify(item.id).replace(/"/g, '&quot;')}, 1)" style="font-size: 0.8rem; margin: 0 5px;">+</button>
+                        <button class="icon-btn" onclick="updateQtd(${JSON.stringify(item.id).replace(/"/g, '&quot;')}, -1)" style="font-size: 0.8rem; margin: 0 5px;">-</button>
                     </div>
                 </div>`).join('');
         }
@@ -1708,7 +1669,7 @@
                 cep:document.getElementById('clientCep').value,
                 observacoes:document.getElementById('clientObs').value,
                 cupom_codigo: appliedCoupon ? appliedCoupon.codigo : '',
-                itens:cart.map(item => ({id:item.id,quantidade:item.qtd}))
+                itens:cart.map(item => ({id:item.id,quantidade:item.qtd,...(item.dynamic ? {porcao:item.porcao} : {})}))
             }, () => { cart=[];appliedCoupon=null;renderCart();closeCheckoutModal(); });
         }
 

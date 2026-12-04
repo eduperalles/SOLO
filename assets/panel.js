@@ -1078,12 +1078,16 @@
     workspace.innerHTML = `<div class="users-tabs" role="tablist" aria-label="Cadastro de produtos">
       <button class="users-tab ${productsTab === 'editor' ? 'active' : ''}" type="button" role="tab" data-prods-tab="editor" aria-selected="${productsTab === 'editor'}">Cadastro / edição</button>
       <button class="users-tab ${productsTab === 'list' ? 'active' : ''}" type="button" role="tab" data-prods-tab="list" aria-selected="${productsTab === 'list'}">Produtos cadastrados <span>${products.length}</span></button>
+      <button class="users-tab ${productsTab === 'custom' ? 'active' : ''}" type="button" role="tab" data-prods-tab="custom" aria-selected="${productsTab === 'custom'}">Monte o seu <span>${products.filter(p=>p.monte_habilitado === '1').length}</span></button>
     </div>
 
     <!-- PAINEL 1: CADASTRO / EDIÇÃO -->
     <section class="content-card users-tab-panel" data-prods-panel="editor" ${productsTab === 'editor' ? '' : 'hidden'}>
       <div class="card-head"><div><h2>${current ? 'Editar produto' : 'Cadastrar produto'}</h2><p>Preencha os dados do produto, vincule ao fornecedor e confira o cálculo automático da margem.</p></div></div>
       <form id="product-form" class="editor">
+        <div class="field full"><label class="access-module"><input type="checkbox" name="monte_habilitado" ${current?.monte_habilitado === '1' ? 'checked' : ''}><span><b>Habilitar Monte o seu</b><small>Exibir este produto na seleção personalizada do site.</small></span></label></div>
+        <div class="field"><label for="prod-monte-category">Card do Monte o seu</label><select id="prod-monte-category" name="monte_categoria"><option value="">Selecione o card</option>${Object.entries({paes:'Pães Artesanais',queijos:'Queijos Finos',charcutaria:'Charcutaria',extras:'Geleias & Extras',pelucias:'Pelúcias & Mimos'}).map(([id,label])=>`<option value="${id}" ${current?.monte_categoria === id ? 'selected' : ''}>${label}</option>`).join('')}</select></div>
+        <div class="field"><label for="prod-monte-quantity">Quantidade inicial no site</label><input id="prod-monte-quantity" name="monte_quantidade" type="number" min="0.001" max="1000000" step="0.001" value="${escapeHtml(current?.monte_quantidade || current?.quantidade || 1)}"><small class="helper">Na mesma unidade de medida do produto. O cliente poderá alterar a quantidade.</small><strong id="prod-monte-preview" aria-live="polite"></strong></div>
         <input type="hidden" name="id" value="${escapeHtml(current?.id || '')}">
         <input type="hidden" name="expected_updated_at" value="${escapeHtml(current?.atualizado_em || '')}">
         
@@ -1136,6 +1140,7 @@
       <div id="prods-table">${productRows()}</div>
     </section>`;
 
+    workspace.insertAdjacentHTML('beforeend', `<section class="content-card users-tab-panel" data-prods-panel="custom" ${productsTab === 'custom' ? '' : 'hidden'}><div class="card-head"><div><h2>Monte o seu</h2><p>Edite um produto para configurar seu card e quantidade inicial. Apenas produtos ativos e habilitados aparecem no site.</p></div></div>${products.filter(p=>p.monte_habilitado === '1').map(p=>`<div class="card-head"><div><b>${escapeHtml(p.nome)}</b><p>${escapeHtml(p.monte_categoria)} · ${escapeHtml(p.monte_quantidade)} ${escapeHtml(p.unidade_medida)} · ${money(Math.round(Number(p.preco_venda)*100*Number(p.monte_quantidade)/Number(p.quantidade))/100)} · ${escapeHtml(p.status)}</p></div><button type="button" class="tiny-button" data-prod-edit="${escapeHtml(p.id)}">Configurar</button></div>`).join('') || '<p>Nenhum produto habilitado. Marque “Habilitar Monte o seu” no cadastro.</p>'}</section>`);
     bindProductActions();
   }
 
@@ -1226,6 +1231,16 @@
     });
 
     const form = document.querySelector('#product-form');
+    const customPreview = () => {
+      const enabled = form.elements.monte_habilitado.checked;
+      form.elements.monte_categoria.required = enabled;
+      form.elements.monte_quantidade.required = enabled;
+      const base = Number(form.elements.quantidade.value), amount = Number(form.elements.monte_quantidade.value);
+      document.querySelector('#prod-monte-preview').textContent = base > 0 && amount > 0 ? `${amount} ${form.elements.unidade_medida.value}: ${money(Math.round(parseCurrency(form.elements.preco_venda.value)*100*amount/base)/100)}` : '';
+    };
+    form.addEventListener('input',customPreview);
+    form.addEventListener('change',customPreview);
+    customPreview();
     form?.addEventListener('reset', e => {
       e.preventDefault();
       editingProductId = '';
@@ -1243,6 +1258,9 @@
         expected_updated_at: fd.get('expected_updated_at') || '',
         nome: fd.get('nome'),
         categoria: fd.get('categoria'),
+        monte_habilitado: fd.get('monte_habilitado') === 'on',
+        monte_categoria: fd.get('monte_categoria'),
+        monte_quantidade: Number(fd.get('monte_quantidade')),
         quantidade: Number(fd.get('quantidade')),
         unidade_medida: fd.get('unidade_medida'),
         fornecedor_id: fd.get('fornecedor_id'),

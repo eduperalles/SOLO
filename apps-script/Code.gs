@@ -3,7 +3,8 @@ const USERS_COLUMNS_ = ['id','nome','email','senha_hash','salt','perfil','status
 const FINANCE_COLUMNS_ = ['id','descricao','pessoa','categoria','valor','data_vencimento','data_pagamento','status','observacoes','criado_em','atualizado_em','cliente_id','pedido_id'];
 const CLIENT_COLUMNS_ = ['id','nome','email','whatsapp','data_cadastro','criado_em','atualizado_em'];
 const SUPPLIER_COLUMNS_ = ['website','avaliacao','id','fornecedor','email','whatsapp','endereco','cidade','uf','tipo_produto','observacoes','criado_em','atualizado_em'];
-const PRODUCT_COLUMNS_ = ['quantidade','unidade_medida','id','nome','categoria','fornecedor_id','fornecedor_nome','preco_custo','preco_venda','margem_lucro','foto_arquivo_id','descricao','status','criado_em','atualizado_em'];
+const CUSTOM_CATEGORIES_ = {paes:'Pães Artesanais',queijos:'Queijos Finos',charcutaria:'Charcutaria',extras:'Geleias & Extras',pelucias:'Pelúcias & Mimos'};
+const PRODUCT_COLUMNS_ = ['monte_habilitado','monte_categoria','monte_quantidade','quantidade','unidade_medida','id','nome','categoria','fornecedor_id','fornecedor_nome','preco_custo','preco_venda','margem_lucro','foto_arquivo_id','descricao','status','criado_em','atualizado_em'];
 const COUPON_COLUMNS_ = ['id','codigo','desconto_valor','tipo','valor_minimo','cliente_id','cliente_nome','limite_usos','usos_atuais','validade','status','criado_em','atualizado_em'];
 const MENU_CONFIG_COLUMNS_ = ['id','menu_titulo','secao_titulo','secao_subtitulo','ativo','atualizado_em'];
 const MENU_CARD_COLUMNS_ = ['id','titulo','descricao','fotos_json','ordem','ativo','criado_em','atualizado_em'];
@@ -66,9 +67,10 @@ function dispatch_(request) {
   try { return dispatchAction_(request); } finally { PANEL_READ_MEMO_ = previous; }
 }
 function dispatchAction_(request, trustedActor) {
-  const publicActions = ['getSocialConfig','getInstagramFeed','getSiteAlerts','login','placeOrder','requestCustomerCode','verifyCustomerCode','customerOrders','customerLogout','getSiteMenuData','submitBudgetRequest','validateCoupon','recordVisit','getDailyVisits'];
+  const publicActions = ['getCustomCatalog','getSocialConfig','getInstagramFeed','getSiteAlerts','login','placeOrder','requestCustomerCode','verifyCustomerCode','customerOrders','customerLogout','getSiteMenuData','submitBudgetRequest','validateCoupon','recordVisit','getDailyVisits'];
   const actor = trustedActor || (publicActions.includes(request.action) ? null : auth_(request.token));
   switch (request.action) {
+    case 'getCustomCatalog': return publicCustomCatalog_();
     case 'getSocialConfig': return igPublicConfig_();
     case 'getInstagramFeed': return igFeed_(null);
     case 'getSocialAdmin': return igAdminConfig_(actor);
@@ -453,9 +455,11 @@ function readProducts_() {
   if (!text.trim()) return [];
   const matrix = Utilities.parseCsv(text);
   const headers = matrix.shift() || [];
-  if (PRODUCT_COLUMNS_.filter(key => !['quantidade','unidade_medida'].includes(key)).some(key => !headers.includes(key))) throw Error('Cabeçalho de produtos.csv inválido.');
+  if (PRODUCT_COLUMNS_.filter(key => !['quantidade','unidade_medida','monte_habilitado','monte_categoria','monte_quantidade'].includes(key)).some(key => !headers.includes(key))) throw Error('Cabeçalho de produtos.csv inválido.');
   return matrix.filter(r => r.some(Boolean)).map(r => {
     const item = Object.fromEntries(headers.map((k, i) => [k, r[i] || '']));
+    item.monte_habilitado = item.monte_habilitado === '1' ? '1' : '0';
+    item.monte_quantidade = Number(item.monte_quantidade || item.quantidade || 1);
     item.quantidade = Number(item.quantidade || 1);
     item.unidade_medida = item.unidade_medida || 'un';
     item.foto_url = item.foto_arquivo_id ? 'https://drive.google.com/thumbnail?id=' + item.foto_arquivo_id + '&sz=w800' : '';
@@ -464,6 +468,19 @@ function readProducts_() {
     item.margem_lucro = Number(item.margem_lucro || 0);
     return item;
   });
+}
+
+function publicCustomCatalog_() {
+  return readProducts_().filter(p => p.status === 'ativo' && p.monte_habilitado === '1' && Object.prototype.hasOwnProperty.call(CUSTOM_CATEGORIES_, p.monte_categoria)).map(p => ({id:'product_'+p.id,nome:p.nome,descricao:p.descricao,foto_url:p.foto_url,categoria:p.monte_categoria,quantidade:p.quantidade,unidade_medida:p.unidade_medida,preco_venda:p.preco_venda,monte_quantidade:p.monte_quantidade}));
+}
+function customOrderItem_(item, catalog) {
+  const p = catalog.find(p => p.id === item.id);
+  const amount = Number(item.porcao);
+  const count = Number(item.quantidade);
+  if (!p || !Number.isFinite(amount) || amount < 0.001 || amount > 1000000 || !Number.isInteger(count) || count < 1 || count > 99) throw Error('Produto indisponível ou quantidade inválida. Atualize o carrinho.');
+  const cents = Math.round(p.preco_venda * 100 * amount / p.quantidade);
+  if (cents < 1) throw Error('A quantidade selecionada deve custar pelo menos R$ 0,01.');
+  return {id:p.id,nome:p.nome+' ('+amount+' '+p.unidade_medida+')',slogan:'',porcao:amount,unidade_medida:p.unidade_medida,quantidade:count,valor_unitario:cents/100,total:cents*count/100};
 }
 
 function saveProductRows_(rows) {
@@ -506,6 +523,10 @@ function saveProduct_(actor, input, operation) {
     if (old && input.quantidade === undefined) quantidade = old.quantidade || 1;
     if (old && input.unidade_medida === undefined) unidade_medida = old.unidade_medida || 'un';
 
+    const monte_habilitado = input.monte_habilitado === undefined ? (old?.monte_habilitado || '0') : (input.monte_habilitado === true || input.monte_habilitado === '1' ? '1' : '0');
+    const monte_categoria = String(input.monte_categoria ?? old?.monte_categoria ?? '');
+    const monte_quantidade = Number(input.monte_quantidade ?? old?.monte_quantidade ?? quantidade);
+    if (monte_habilitado === '1' && (!Object.prototype.hasOwnProperty.call(CUSTOM_CATEGORIES_, monte_categoria) || !Number.isFinite(monte_quantidade) || monte_quantidade < 0.001 || monte_quantidade > 1000000)) throw Error('Selecione o card e uma quantidade inicial válida para Monte o seu.');
     let foto_arquivo_id = old ? (old.foto_arquivo_id || '') : '';
     if (input.foto_data_url) {
       const decoded = decodePhoto_(input.foto_data_url);
@@ -532,6 +553,7 @@ function saveProduct_(actor, input, operation) {
       fornecedor_nome,
       quantidade,
       unidade_medida,
+      monte_habilitado, monte_categoria, monte_quantidade,
       preco_custo: preco_custo.toFixed(2),
       preco_venda: preco_venda.toFixed(2),
       margem_lucro,
@@ -1470,13 +1492,19 @@ function cleanOrder_(input) {
   if (!['retirada','entrega'].includes(entrega) || entrega === 'entrega' && (endereco.length < 5 || endereco.length > 500 || !/^\d{8}$/.test(cep))) throw Error('Revise a forma de entrega, o endereço e o CEP.');
   if (observacoes.length > 2000 || !Array.isArray(input.itens) || !input.itens.length || input.itens.length > 49) throw Error('Revise os itens e observações do pedido.');
   const seen = new Set();
+  const customCatalog = input.itens.some(item => String(item.id).startsWith('product_')) ? publicCustomCatalog_() : [];
   const itens = input.itens.map(item => {
+    if (String(item.id).startsWith('product_')) {
+      if (seen.has(item.id)) throw Error('Produto repetido no carrinho.');
+      seen.add(item.id);
+      return customOrderItem_(item, customCatalog);
+    }
     const product = ORDER_CATALOG_.find(product => product.id === Number(item.id));
     const quantidade = Number(item.quantidade);
     if (!product || !Number.isInteger(quantidade) || quantidade < 1 || quantidade > 99 || seen.has(product.id)) throw Error('Item ou quantidade inválida. Atualize o carrinho.');
     seen.add(product.id);
     return {id:product.id,nome:product.nome,slogan:product.slogan,quantidade,valor_unitario:product.centavos / 100,total:product.centavos * quantidade / 100};
-  }).sort((a,b) => a.id-b.id);
+  }).sort((a,b) => String(a.id).localeCompare(String(b.id)));
   const centavos = itens.reduce((sum,item) => sum + Math.round(item.valor_unitario*100)*item.quantidade,0);
   if (centavos < 3000 || centavos > 99999999) throw Error('O pedido mínimo é R$ 30,00. Revise o total do carrinho.');
   const subtotalBrl = centavos / 100;
@@ -1558,7 +1586,7 @@ function placeOrder_(request) {
   if (!/^[a-zA-Z0-9-]{20,80}$/.test(key)) throw Error('Identificador de pedido inválido. Atualize a página.');
   const input = cleanOrder_(request.record || {});
   // Não usa preços ou nomes enviados pelo navegador como fonte do financeiro.
-  const fingerprint = digest_(JSON.stringify({...input,itens:input.itens.map(item => ({id:item.id,quantidade:item.quantidade}))}));
+  const fingerprint = digest_(JSON.stringify({...input,itens:input.itens.map(item => ({id:item.id,quantidade:item.quantidade,...(item.porcao ? {porcao:item.porcao} : {})}))}));
   return withLock_(() => {
     assertOrdersAllowed_();
     const orders = readOrders_();

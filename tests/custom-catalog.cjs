@@ -1,0 +1,33 @@
+const assert = require('node:assert/strict');
+const {run,context,files,props} = require('./module-access.cjs');
+run(`var customInput = {nome:'Queijo Minas Especial',quantidade:220,unidade_medida:'g',preco_custo:16,preco_venda:29,monte_habilitado:true,monte_categoria:'queijos',monte_quantidade:100}; var cheese = saveProduct_(admin,customInput,'create');`);
+assert.equal(run('publicCustomCatalog_()[0].monte_quantidade'),100);
+assert.equal(run("dispatch_({action:'getCustomCatalog'}).length"),1);
+assert.equal(run("JSON.stringify(publicCustomCatalog_()).includes('preco_custo')"),false);
+assert.equal(run("JSON.stringify(publicCustomCatalog_()).includes('fornecedor')"),false);
+assert.equal(run("customOrderItem_({id:'product_'+cheese.id,porcao:100,quantidade:2,preco:0.01},publicCustomCatalog_()).total"),26.36);
+assert.equal(run("customOrderItem_({id:'product_'+cheese.id,porcao:220,quantidade:1},publicCustomCatalog_()).total"),29);
+run(`var orderInput = {nome:'Cliente Teste',email:'teste@example.invalid',whatsapp:'11988887777',entrega:'retirada',itens:[{id:'product_'+cheese.id,porcao:440,quantidade:1}]};`);
+assert.equal(run('cleanOrder_(orderInput).total'),58);
+assert.match(run('cleanOrder_(orderInput).itens[0].nome'),/440 g/);
+for (const amount of [0,-1,1000001,NaN,Infinity]) {
+  context.invalidAmount=amount;
+  assert.throws(()=>run("customOrderItem_({id:'product_'+cheese.id,porcao:invalidAmount,quantidade:1},publicCustomCatalog_())"),/inválida/);
+}
+assert.throws(()=>run("saveProduct_(admin,{...customInput,monte_categoria:'invalid'},'create')"),/card/);
+assert.throws(()=>run("saveProduct_(admin,{...customInput,monte_quantidade:0},'create')"),/quantidade/);
+assert.throws(()=>run("cleanOrder_({...orderInput,itens:[...orderInput.itens,...orderInput.itens]})"),/repetido/);
+run("cheese = saveProduct_(admin,{...customInput,id:cheese.id,expected_updated_at:cheese.atualizado_em,preco_venda:44},'update');");
+assert.equal(run('cleanOrder_(orderInput).total'),88);
+run("var legacyEdit={...customInput,id:cheese.id,expected_updated_at:cheese.atualizado_em}; delete legacyEdit.monte_habilitado; delete legacyEdit.monte_categoria; delete legacyEdit.monte_quantidade; cheese=saveProduct_(admin,legacyEdit,'update');");
+assert.equal(run('cheese.monte_habilitado'),'1');
+run("cheese=saveProduct_(admin,{...customInput,id:cheese.id,expected_updated_at:cheese.atualizado_em,status:'inativo'},'update');");
+assert.equal(run('publicCustomCatalog_().length'),0);
+assert.throws(()=>run('cleanOrder_(orderInput)'),/indisponível/);
+run("cheese=saveProduct_(admin,{...customInput,id:cheese.id,expected_updated_at:cheese.atualizado_em,monte_habilitado:false},'update');");
+assert.equal(run('publicCustomCatalog_().length'),0);
+const file=files.get(props.get('PRODUCTS_FILE_ID'));
+file.setContent(run("csv_(PRODUCT_COLUMNS_.filter(k=>!k.startsWith('monte_')), [{...cheese,status:'ativo'}])"));
+assert.equal(run('readProducts_()[0].monte_habilitado'),'0');
+assert.equal(run('publicCustomCatalog_().length'),0);
+console.log('PASS: dynamic catalog, legacy CSV, permissions, private fields, proportional authoritative pricing, invalid amounts, duplicates, edits and availability.');
