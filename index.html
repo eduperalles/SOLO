@@ -739,7 +739,7 @@
   <script src="assets/instagram-feed.js?v=20261130-social" defer></script>
   <script src="assets/site-alerts.js?v=20261130-alerts" defer></script>
   <script src="assets/card-photos.js?v=20261204-cards-crud" defer></script>
-  <script src="assets/custom-catalog.js?v=20261204-cards-crud" defer></script>
+  <script src="assets/custom-catalog.js?v=20261204-product-zoom" defer></script>
   <script src="assets/checkout.js?v=20261204-required-cards" defer></script>
   <script src="assets/site-menu.js?v=20261119-menu-site" defer></script>
 </head>
@@ -1041,8 +1041,8 @@
         VER CARRINHO
     </div>
 
-    <div class="image-lightbox" id="imageLightbox">
-        <button class="lightbox-close" onClick="closeImageLightbox()">&times;</button>
+    <div class="image-lightbox" id="imageLightbox" role="dialog" aria-modal="true" aria-label="Foto ampliada do produto">
+        <button type="button" class="lightbox-close" aria-label="Fechar foto ampliada" onClick="closeImageLightbox()">&times;</button>
         <img class="lightbox-content" id="lightboxImg" src="" alt="Imagem Ampliada">
     </div>
 
@@ -1267,15 +1267,30 @@
         }
 
         // --- FUNCIONALIDADE DE IMAGEM AMPLIADA ---
-        function openImageLightbox(src) {
+        let lightboxTrigger = null;
+        let lightboxBodyOverflow = '';
+        function openImageLightbox(src, alt = 'Imagem ampliada') {
+            lightboxTrigger = document.activeElement;
+            lightboxBodyOverflow = document.body.style.overflow;
+            document.body.style.overflow = 'hidden';
+            document.getElementById('lightboxImg').alt = alt;
             document.getElementById('lightboxImg').src = src;
             document.getElementById('imageLightbox').style.display = 'flex';
+            document.querySelector('#imageLightbox .lightbox-close').focus();
         }
 
         function closeImageLightbox() {
             document.getElementById('imageLightbox').style.display = 'none';
-            document.getElementById('lightboxImg').src = ''; 
+            document.getElementById('lightboxImg').src = '';
+            document.body.style.overflow = lightboxBodyOverflow;
+            if (lightboxTrigger?.isConnected) lightboxTrigger.focus(); 
         }
+
+        document.addEventListener('keydown', event => {
+            if (document.getElementById('imageLightbox').style.display !== 'flex') return;
+            if (event.key === 'Escape') { event.preventDefault(); closeImageLightbox(); }
+            if (event.key === 'Tab') { event.preventDefault(); document.querySelector('#imageLightbox .lightbox-close').focus(); }
+        });
 
         // --- ALERTA VALOR MÍNIMO ---
         function closeMinAlertModal() {

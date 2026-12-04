@@ -34,7 +34,7 @@
     document.getElementById('catModalItems').innerHTML = (currentCategory.desc ? `<p style="white-space:pre-line;overflow-wrap:anywhere">${escape(currentCategory.desc)}</p>` : '') + (currentCategory.items.length ? '' : '<p>Nenhuma opção disponível nesta categoria. Entre em contato com a SOLO.</p>') + currentCategory.items.map((item,index) => {
       const chosen = cart.find(c => c.id === item.id);
       const amount = chosen?.porcao ?? item.porcao;
-      return `<div class="item-row"><div class="item-info">${item.img ? `<img src="${escape(item.img)}" class="item-thumb" alt="${item.name}">` : ''}<div class="item-text"><h4>${item.name}</h4><p class="item-comp">${escape(item.desc)}</p><label for="custom-amount-${index}">Quantidade (${escape(item.unit)})</label><input id="custom-amount-${index}" type="number" inputmode="decimal" min="${item.integer ? 1 : 0.001}" max="1000000" step="${item.integer ? 1 : 0.001}" value="${amount}" style="width:110px;padding:8px;margin:8px" data-custom-index="${index}"><strong id="custom-price-${index}" aria-live="polite">${money(price(item,amount))}</strong><p class="item-comp">Referência: ${item.baseQuantity} ${escape(item.unit)} por ${money(item.basePrice)}${chosen ? ' · '+chosen.qtd+' no carrinho' : ''}</p></div></div><button class="qty-btn" type="button" data-custom-add="${index}" aria-label="Adicionar ${item.name}">+</button></div>`;
+      return `<div class="item-row"><div class="item-info">${item.img ? `<button type="button" data-custom-photo="${index}" aria-label="Ampliar foto de ${item.name}" title="Ampliar foto" style="padding:0;border:0;background:transparent;flex-shrink:0;cursor:zoom-in"><img src="${escape(item.img)}" class="item-thumb" alt="${item.name}"></button>` : ''}<div class="item-text"><h4>${item.name}</h4><p class="item-comp">${escape(item.desc)}</p><label for="custom-amount-${index}">Quantidade (${escape(item.unit)})</label><input id="custom-amount-${index}" type="number" inputmode="decimal" min="${item.integer ? 1 : 0.001}" max="1000000" step="${item.integer ? 1 : 0.001}" value="${amount}" style="width:110px;padding:8px;margin:8px" data-custom-index="${index}"><strong id="custom-price-${index}" aria-live="polite">${money(price(item,amount))}</strong><p class="item-comp">Referência: ${item.baseQuantity} ${escape(item.unit)} por ${money(item.basePrice)}${chosen ? ' · '+chosen.qtd+' no carrinho' : ''}</p></div></div><button class="qty-btn" type="button" data-custom-add="${index}" aria-label="Adicionar ${item.name}">+</button></div>`;
     }).join('');
   };
   document.getElementById('catModalItems').addEventListener('input', event => {
@@ -44,6 +44,12 @@
     document.getElementById('custom-price-'+index).textContent = event.target.validity.valid && amount > 0 ? money(price(item,amount)) : 'Informe uma quantidade válida';
   });
   document.getElementById('catModalItems').addEventListener('click', event => {
+    const photo=event.target.closest('[data-custom-photo]');
+    if(photo){
+      const item=currentCategory.items[Number(photo.dataset.customPhoto)];
+      if(item?.img)openImageLightbox(item.img,photo.querySelector('img').alt);
+      return;
+    }
     const button = event.target.closest('[data-custom-add]');
     if (!button) return;
     const index = Number(button.dataset.customAdd), item = currentCategory.items[index];
