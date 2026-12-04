@@ -405,3 +405,5 @@ dialog::backdrop { background: rgba(0,0,0,.65); backdrop-filter: blur(3px); }
 .product-export-actions :is(#products-print,#kits-print,#suppliers-print,#products-excel,#kits-excel,#suppliers-excel):focus-visible{outline:3px solid var(--report-color);outline-offset:3px}
 .product-export-actions :is(#products-print,#kits-print,#suppliers-print,#products-excel,#kits-excel,#suppliers-excel):disabled{opacity:.6;cursor:wait;box-shadow:none}
 .custom-card-editors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px}.custom-card-editor{border:1px solid var(--border,#e4ded4);border-radius:12px;overflow:hidden;background:var(--surface,#fff)}.custom-card-cover{display:block;width:100%;height:220px;object-fit:cover}.custom-card-fields{padding:20px;display:grid;gap:16px}.custom-card-fields .form-actions{flex-wrap:wrap}.custom-card-fields textarea{resize:vertical;width:100%}
+
+.custom-card-editor[hidden]{display:none}

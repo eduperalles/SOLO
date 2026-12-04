@@ -4,8 +4,7 @@ const FINANCE_COLUMNS_ = ['id','descricao','pessoa','categoria','valor','data_ve
 const CLIENT_COLUMNS_ = ['id','nome','email','whatsapp','data_cadastro','criado_em','atualizado_em'];
 const SUPPLIER_COLUMNS_ = ['website','avaliacao','id','fornecedor','email','whatsapp','endereco','cidade','uf','tipo_produto','observacoes','criado_em','atualizado_em'];
 const CUSTOM_CARD_DEFAULTS_ = [{"id": "paes", "titulo": "Pães Artesanais", "foto_url": "https://images.unsplash.com/photo-1549931319-a545dcf3bc73?q=80&w=2070&auto=format&fit=crop", "descricao": ""}, {"id": "queijos", "titulo": "Queijos Finos", "foto_url": "https://images.unsplash.com/photo-1452195100486-9cc805987862?q=80&w=2069&auto=format&fit=crop", "descricao": ""}, {"id": "charcutaria", "titulo": "Charcutaria", "foto_url": "https://acasadoprodutor.com.br/wp-content/uploads/2025/07/Como-e-feita-a-charcutaria.jpg", "descricao": ""}, {"id": "extras", "titulo": "Geleias & Extras", "foto_url": "https://images.tcdn.com.br/img/img_prod/1107609/geleia_de_morango_com_mel_43_1_daa40465f7fd9f8a301ec15acfbf7e62.jpg", "descricao": ""}, {"id": "pelucias", "titulo": "Pelúcias & Mimos", "foto_url": "https://http2.mlstatic.com/D_Q_NP_2X_910788-MLB104804149804_012026-T.webp", "descricao": ""}];
-const CUSTOM_CARD_COLUMNS_ = ['id','titulo','descricao','foto_arquivo_id','atualizado_em'];
-const CUSTOM_CATEGORIES_ = {paes:'Pães Artesanais',queijos:'Queijos Finos',charcutaria:'Charcutaria',extras:'Geleias & Extras',pelucias:'Pelúcias & Mimos'};
+const CUSTOM_CARD_COLUMNS_ = ['ordem','obrigatorio','id','titulo','descricao','foto_arquivo_id','atualizado_em'];
 const PRODUCT_COLUMNS_ = ['monte_habilitado','monte_categoria','monte_quantidade','quantidade','unidade_medida','id','nome','categoria','fornecedor_id','fornecedor_nome','preco_custo','preco_venda','margem_lucro','foto_arquivo_id','descricao','status','criado_em','atualizado_em'];
 const COUPON_COLUMNS_ = ['id','codigo','desconto_valor','tipo','valor_minimo','cliente_id','cliente_nome','limite_usos','usos_atuais','validade','status','criado_em','atualizado_em'];
 const MENU_CONFIG_COLUMNS_ = ['id','menu_titulo','secao_titulo','secao_subtitulo','ativo','atualizado_em'];
@@ -72,8 +71,9 @@ function dispatchAction_(request, trustedActor) {
   const publicActions = ['getCustomCards','getCustomCatalog','getSocialConfig','getInstagramFeed','getSiteAlerts','login','placeOrder','requestCustomerCode','verifyCustomerCode','customerOrders','customerLogout','getSiteMenuData','submitBudgetRequest','validateCoupon','recordVisit','getDailyVisits'];
   const actor = trustedActor || (publicActions.includes(request.action) ? null : auth_(request.token));
   switch (request.action) {
-    case 'getCustomCards': return readCustomCards_().map(c=>({id:c.id,titulo:c.titulo,descricao:c.descricao,foto_url:c.foto_url}));
+    case 'getCustomCards': return readCustomCards_().map(c=>({id:c.id,titulo:c.titulo,descricao:c.descricao,foto_url:c.foto_url,ordem:c.ordem,obrigatorio:c.obrigatorio}));
     case 'listCustomCards': module_(actor,'products'); return readCustomCards_();
+    case 'createCustomCard': return saveCustomCard_(actor,request.record || {},true);
     case 'saveCustomCard': return saveCustomCard_(actor,request.record || {});
     case 'getCustomCatalog': return publicCustomCatalog_();
     case 'getSocialConfig': return igPublicConfig_();
@@ -489,12 +489,13 @@ function readCustomCards_() {
   const text = getCustomCardsFile_().getBlob().getDataAsString('UTF-8').replace(/^\uFEFF/,'');
   const matrix = text.trim() ? Utilities.parseCsv(text) : [];
   const headers = matrix.shift() || CUSTOM_CARD_COLUMNS_;
-  if (CUSTOM_CARD_COLUMNS_.some(k=>!headers.includes(k))) throw Error('Cabeçalho de monte_cards.csv inválido.');
+  if (CUSTOM_CARD_COLUMNS_.filter(k=>!['ordem','obrigatorio'].includes(k)).some(k=>!headers.includes(k))) throw Error('Cabeçalho de monte_cards.csv inválido.');
   const rows = matrix.filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(headers.map((k,i)=>[k,r[i] || ''])));
-  return CUSTOM_CARD_DEFAULTS_.map(base=>{
+  const all = [...CUSTOM_CARD_DEFAULTS_.map((base,index)=>({...base,ordem:index+1,obrigatorio:'0'})),...rows.filter(r=>!CUSTOM_CARD_DEFAULTS_.some(base=>base.id===r.id)).map((r,index)=>({id:r.id,foto_url:'',ordem:CUSTOM_CARD_DEFAULTS_.length+index+1}))];
+  return all.map(base=>{
     const saved = rows.find(r=>r.id===base.id);
-    return {...base,...saved,foto_arquivo_id:saved?.foto_arquivo_id || '',atualizado_em:saved?.atualizado_em || '',foto_padrao_url:base.foto_url,foto_url:saved?.foto_arquivo_id ? 'https://drive.google.com/thumbnail?id='+encodeURIComponent(saved.foto_arquivo_id)+'&sz=w1200' : base.foto_url};
-  });
+    return {...base,...saved,ordem:Number(saved?.ordem || base.ordem),obrigatorio:saved?.obrigatorio === '1' ? '1' : '0',foto_arquivo_id:saved?.foto_arquivo_id || '',atualizado_em:saved?.atualizado_em || '',foto_padrao_url:base.foto_url,foto_url:saved?.foto_arquivo_id ? 'https://drive.google.com/thumbnail?id='+encodeURIComponent(saved.foto_arquivo_id)+'&sz=w1200' : base.foto_url};
+  }).sort((a,b)=>a.ordem-b.ordem || a.id.localeCompare(b.id));
 }
 function getCustomCardsPhotoFolder_() {
   const props = PropertiesService.getScriptProperties();
@@ -506,14 +507,22 @@ function getCustomCardsPhotoFolder_() {
   props.setProperty('CUSTOM_CARDS_PHOTOS_FOLDER_ID',folder.getId());
   return folder;
 }
-function saveCustomCard_(actor,input) {
+function saveCustomCard_(actor,input,creating) {
   module_(actor,'products');
-  const id = String(input.id || ''), titulo = String(input.titulo || '').trim(), descricao = String(input.descricao || '').trim();
-  if (!CUSTOM_CARD_DEFAULTS_.some(c=>c.id===id)) throw Error('Card não encontrado.');
+  const id = creating ? 'card-'+Utilities.getUuid() : String(input.id || ''), titulo = String(input.titulo || '').trim(), descricao = String(input.descricao || '').trim();
   if (titulo.length<2 || titulo.length>100 || descricao.length>1000) throw Error('Informe título de 2 a 100 caracteres e descrição com até 1.000 caracteres.');
   if (input.foto_data_url && input.usar_foto_padrao) throw Error('Escolha uma nova foto ou a foto original.');
   return withLock_(()=>{
-    const rows = readCustomCards_(), index = rows.findIndex(c=>c.id===id), old = rows[index];
+    const rows = readCustomCards_();
+    if (creating && rows.length>=50) throw Error('Limite de 50 cards atingido.');
+    if (creating && !input.foto_data_url) throw Error('Selecione uma foto para o novo card.');
+    if (creating) rows.push({id,foto_arquivo_id:'',foto_padrao_url:'',atualizado_em:'',ordem:rows.length+1,obrigatorio:'0'});
+    const index=rows.findIndex(c=>c.id===id), old=rows[index];
+    if (!old) throw Error('Card não encontrado.');
+    const ordem=Number(input.ordem ?? old.ordem);
+    const obrigatorio=input.obrigatorio === undefined ? old.obrigatorio : (input.obrigatorio === true || input.obrigatorio === '1' ? '1' : '0');
+    if (!Number.isInteger(ordem) || ordem<1 || ordem>9999) throw Error('Informe uma posição de 1 a 9999.');
+    if (input.usar_foto_padrao && !old.foto_padrao_url) throw Error('Este card não tem foto original. Envie uma nova foto.');
     if (String(input.expected_updated_at || '')!==old.atualizado_em) throw Error('Card atualizado por outra sessão. Reabra a aba antes de salvar.');
     let photo = old.foto_arquivo_id, created = null;
     if (input.foto_data_url) {
@@ -523,7 +532,7 @@ function saveCustomCard_(actor,input) {
       catch (error) { try {created.setTrashed(true);} catch (_) {} throw Error('Não foi possível disponibilizar a foto no site.'); }
       photo = created.getId();
     } else if (input.usar_foto_padrao === true) photo = '';
-    rows[index] = {...old,titulo,descricao,foto_arquivo_id:photo,atualizado_em:now_()};
+    rows[index] = {...old,titulo,descricao,ordem,obrigatorio,foto_arquivo_id:photo,atualizado_em:now_()};
     try {getCustomCardsFile_().setContent(csv_(CUSTOM_CARD_COLUMNS_,rows));}
     catch (error) {if(created)try{created.setTrashed(true);}catch(_){} throw error;}
     if (old.foto_arquivo_id && old.foto_arquivo_id!==photo) try{DriveApp.getFileById(old.foto_arquivo_id).setTrashed(true);}catch(_){}
@@ -531,14 +540,16 @@ function saveCustomCard_(actor,input) {
   });
 }
 
-function publicCustomCatalog_() {
-  return readProducts_().filter(p => p.status === 'ativo' && p.monte_habilitado === '1' && Object.prototype.hasOwnProperty.call(CUSTOM_CATEGORIES_, p.monte_categoria)).map(p => ({id:'product_'+p.id,nome:p.nome,descricao:p.descricao,foto_url:p.foto_url,categoria:p.monte_categoria,quantidade:p.quantidade,unidade_medida:p.unidade_medida,preco_venda:p.preco_venda,monte_quantidade:p.monte_quantidade}));
+function publicCustomCatalog_(cards) {
+  const categories=new Set((cards || readCustomCards_()).map(c=>c.id));
+  return readProducts_().filter(p => p.status === 'ativo' && p.monte_habilitado === '1' && categories.has(p.monte_categoria)).map(p => ({id:'product_'+p.id,nome:p.nome,descricao:p.descricao,foto_url:p.foto_url,categoria:p.monte_categoria,quantidade:p.quantidade,unidade_medida:p.unidade_medida,preco_venda:p.preco_venda,monte_quantidade:p.monte_quantidade}));
 }
 function customOrderItem_(item, catalog) {
   const p = catalog.find(p => p.id === item.id);
   const amount = Number(item.porcao);
   const count = Number(item.quantidade);
   if (!p || !Number.isFinite(amount) || amount < 0.001 || amount > 1000000 || !Number.isInteger(count) || count < 1 || count > 99) throw Error('Produto indisponível ou quantidade inválida. Atualize o carrinho.');
+  if (['un','pct','cx','dz'].includes(p.unidade_medida) && !Number.isInteger(amount)) throw Error('Selecione uma quantidade inteira para este produto.');
   const cents = Math.round(p.preco_venda * 100 * amount / p.quantidade);
   if (cents < 1) throw Error('A quantidade selecionada deve custar pelo menos R$ 0,01.');
   return {id:p.id,nome:p.nome+' ('+amount+' '+p.unidade_medida+')',slogan:'',porcao:amount,unidade_medida:p.unidade_medida,quantidade:count,valor_unitario:cents/100,total:cents*count/100};
@@ -587,7 +598,7 @@ function saveProduct_(actor, input, operation) {
     const monte_habilitado = input.monte_habilitado === undefined ? (old?.monte_habilitado || '0') : (input.monte_habilitado === true || input.monte_habilitado === '1' ? '1' : '0');
     const monte_categoria = String(input.monte_categoria ?? old?.monte_categoria ?? '');
     const monte_quantidade = Number(input.monte_quantidade ?? old?.monte_quantidade ?? quantidade);
-    if (monte_habilitado === '1' && (!Object.prototype.hasOwnProperty.call(CUSTOM_CATEGORIES_, monte_categoria) || !Number.isFinite(monte_quantidade) || monte_quantidade < 0.001 || monte_quantidade > 1000000)) throw Error('Selecione o card e uma quantidade inicial válida para Monte o seu.');
+    if (monte_habilitado === '1' && (!readCustomCards_().some(c=>c.id===monte_categoria) || !Number.isFinite(monte_quantidade) || monte_quantidade < 0.001 || monte_quantidade > 1000000)) throw Error('Selecione o card e uma quantidade inicial válida para Monte o seu.');
     let foto_arquivo_id = old ? (old.foto_arquivo_id || '') : '';
     if (input.foto_data_url) {
       const decoded = decodePhoto_(input.foto_data_url);
@@ -1553,7 +1564,9 @@ function cleanOrder_(input) {
   if (!['retirada','entrega'].includes(entrega) || entrega === 'entrega' && (endereco.length < 5 || endereco.length > 500 || !/^\d{8}$/.test(cep))) throw Error('Revise a forma de entrega, o endereço e o CEP.');
   if (observacoes.length > 2000 || !Array.isArray(input.itens) || !input.itens.length || input.itens.length > 49) throw Error('Revise os itens e observações do pedido.');
   const seen = new Set();
-  const customCatalog = input.itens.some(item => String(item.id).startsWith('product_')) ? publicCustomCatalog_() : [];
+  const hasCustom=input.itens.some(item => String(item.id).startsWith('product_') || Number(item.id)>=200);
+  const customCards=hasCustom ? readCustomCards_() : [];
+  const customCatalog=hasCustom ? publicCustomCatalog_(customCards) : [];
   const itens = input.itens.map(item => {
     if (String(item.id).startsWith('product_')) {
       if (seen.has(item.id)) throw Error('Produto repetido no carrinho.');
@@ -1566,6 +1579,11 @@ function cleanOrder_(input) {
     seen.add(product.id);
     return {id:product.id,nome:product.nome,slogan:product.slogan,quantidade,valor_unitario:product.centavos / 100,total:product.centavos * quantidade / 100};
   }).sort((a,b) => String(a.id).localeCompare(String(b.id)));
+  if (hasCustom) {
+    for (const card of customCards.filter(c=>c.obrigatorio==='1')) {
+      if (!itens.some(item=>customCatalog.some(p=>p.id===item.id && p.categoria===card.id))) throw Error('Selecione pelo menos um item de '+card.titulo+' para finalizar o Monte o seu.');
+    }
+  }
   const centavos = itens.reduce((sum,item) => sum + Math.round(item.valor_unitario*100)*item.quantidade,0);
   if (centavos < 3000 || centavos > 99999999) throw Error('O pedido mínimo é R$ 30,00. Revise o total do carrinho.');
   const subtotalBrl = centavos / 100;

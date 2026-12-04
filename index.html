@@ -738,8 +738,8 @@
   <link rel="stylesheet" href="assets/instagram.css?v=20261130-social">
   <script src="assets/instagram-feed.js?v=20261130-social" defer></script>
   <script src="assets/site-alerts.js?v=20261130-alerts" defer></script>
-  <script src="assets/custom-catalog.js?v=20261204-cards" defer></script>
-  <script src="assets/checkout.js?v=20261130-alerts" defer></script>
+  <script src="assets/custom-catalog.js?v=20261204-required-cards" defer></script>
+  <script src="assets/checkout.js?v=20261204-required-cards" defer></script>
   <script src="assets/site-menu.js?v=20261119-menu-site" defer></script>
 </head>
 <body>
@@ -1636,6 +1636,7 @@
         async function openCheckoutModal() {
             if (await window.SoloAlerts?.check('ao_finalizar')) return;
             if (cart.length === 0) return alert("Seu carrinho está vazio!");
+            if (window.SoloCustom && !window.SoloCustom.validate()) return;
             
             // VERIFICAÇÃO DE VALOR MÍNIMO
             const totalValue = cart.reduce((acc, item) => acc + (item.price * item.qtd), 0);

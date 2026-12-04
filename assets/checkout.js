@@ -35,6 +35,7 @@
   }
   async function place(record, onSaved) {
     if (busy || checking) return;
+    if (window.SoloCustom && !window.SoloCustom.validate()) return;
     checking = true;
     try { if (await window.SoloAlerts?.check('ao_finalizar')) return; } finally { checking = false; }
     for (const id of ['clientName','clientEmail','clientPhone']) if (!field(id)?.reportValidity()) return;
