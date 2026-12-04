@@ -1,5 +1,5 @@
 (() => {
-  const reads = new Set(['getSocialAdmin','getSiteAlertsAdmin','getDashboardStats','getDriveInventory','validateSession','listUsers','listClients','listSuppliers','listProducts','listKits','listKitProducts','listCoupons','listOrders','listFinanceReceivables','listFinancePayables','getSiteMenuAdmin','getModuleAccess','getMyProfile','getMyProfilePhoto','getUserPhotos']);
+  const reads = new Set(['listCustomCards','getSocialAdmin','getSiteAlertsAdmin','getDashboardStats','getDriveInventory','validateSession','listUsers','listClients','listSuppliers','listProducts','listKits','listKitProducts','listCoupons','listOrders','listFinanceReceivables','listFinancePayables','getSiteMenuAdmin','getModuleAccess','getMyProfile','getMyProfilePhoto','getUserPhotos']);
   function create({send,onUser=()=>{}}) {
     const pending=new Map(), primed=new Map(); let queue=[], timer=null;
     const key=(action,payload)=>JSON.stringify([action,payload]);

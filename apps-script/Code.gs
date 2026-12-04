@@ -3,6 +3,8 @@ const USERS_COLUMNS_ = ['id','nome','email','senha_hash','salt','perfil','status
 const FINANCE_COLUMNS_ = ['id','descricao','pessoa','categoria','valor','data_vencimento','data_pagamento','status','observacoes','criado_em','atualizado_em','cliente_id','pedido_id'];
 const CLIENT_COLUMNS_ = ['id','nome','email','whatsapp','data_cadastro','criado_em','atualizado_em'];
 const SUPPLIER_COLUMNS_ = ['website','avaliacao','id','fornecedor','email','whatsapp','endereco','cidade','uf','tipo_produto','observacoes','criado_em','atualizado_em'];
+const CUSTOM_CARD_DEFAULTS_ = [{"id": "paes", "titulo": "Pães Artesanais", "foto_url": "https://images.unsplash.com/photo-1549931319-a545dcf3bc73?q=80&w=2070&auto=format&fit=crop", "descricao": ""}, {"id": "queijos", "titulo": "Queijos Finos", "foto_url": "https://images.unsplash.com/photo-1452195100486-9cc805987862?q=80&w=2069&auto=format&fit=crop", "descricao": ""}, {"id": "charcutaria", "titulo": "Charcutaria", "foto_url": "https://acasadoprodutor.com.br/wp-content/uploads/2025/07/Como-e-feita-a-charcutaria.jpg", "descricao": ""}, {"id": "extras", "titulo": "Geleias & Extras", "foto_url": "https://images.tcdn.com.br/img/img_prod/1107609/geleia_de_morango_com_mel_43_1_daa40465f7fd9f8a301ec15acfbf7e62.jpg", "descricao": ""}, {"id": "pelucias", "titulo": "Pelúcias & Mimos", "foto_url": "https://http2.mlstatic.com/D_Q_NP_2X_910788-MLB104804149804_012026-T.webp", "descricao": ""}];
+const CUSTOM_CARD_COLUMNS_ = ['id','titulo','descricao','foto_arquivo_id','atualizado_em'];
 const CUSTOM_CATEGORIES_ = {paes:'Pães Artesanais',queijos:'Queijos Finos',charcutaria:'Charcutaria',extras:'Geleias & Extras',pelucias:'Pelúcias & Mimos'};
 const PRODUCT_COLUMNS_ = ['monte_habilitado','monte_categoria','monte_quantidade','quantidade','unidade_medida','id','nome','categoria','fornecedor_id','fornecedor_nome','preco_custo','preco_venda','margem_lucro','foto_arquivo_id','descricao','status','criado_em','atualizado_em'];
 const COUPON_COLUMNS_ = ['id','codigo','desconto_valor','tipo','valor_minimo','cliente_id','cliente_nome','limite_usos','usos_atuais','validade','status','criado_em','atualizado_em'];
@@ -67,9 +69,12 @@ function dispatch_(request) {
   try { return dispatchAction_(request); } finally { PANEL_READ_MEMO_ = previous; }
 }
 function dispatchAction_(request, trustedActor) {
-  const publicActions = ['getCustomCatalog','getSocialConfig','getInstagramFeed','getSiteAlerts','login','placeOrder','requestCustomerCode','verifyCustomerCode','customerOrders','customerLogout','getSiteMenuData','submitBudgetRequest','validateCoupon','recordVisit','getDailyVisits'];
+  const publicActions = ['getCustomCards','getCustomCatalog','getSocialConfig','getInstagramFeed','getSiteAlerts','login','placeOrder','requestCustomerCode','verifyCustomerCode','customerOrders','customerLogout','getSiteMenuData','submitBudgetRequest','validateCoupon','recordVisit','getDailyVisits'];
   const actor = trustedActor || (publicActions.includes(request.action) ? null : auth_(request.token));
   switch (request.action) {
+    case 'getCustomCards': return readCustomCards_().map(c=>({id:c.id,titulo:c.titulo,descricao:c.descricao,foto_url:c.foto_url}));
+    case 'listCustomCards': module_(actor,'products'); return readCustomCards_();
+    case 'saveCustomCard': return saveCustomCard_(actor,request.record || {});
     case 'getCustomCatalog': return publicCustomCatalog_();
     case 'getSocialConfig': return igPublicConfig_();
     case 'getInstagramFeed': return igFeed_(null);
@@ -467,6 +472,62 @@ function readProducts_() {
     item.preco_venda = Number(item.preco_venda || 0);
     item.margem_lucro = Number(item.margem_lucro || 0);
     return item;
+  });
+}
+
+function getCustomCardsFile_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('CUSTOM_CARDS_FILE_ID');
+  if (id) return DriveApp.getFileById(id);
+  const folder = DriveApp.getFolderById(DRIVE_FOLDER_ID_);
+  const found = folder.getFilesByName('monte_cards.csv');
+  const file = found.hasNext() ? found.next() : folder.createFile('monte_cards.csv',csv_(CUSTOM_CARD_COLUMNS_,[]),'text/csv');
+  props.setProperty('CUSTOM_CARDS_FILE_ID',file.getId());
+  return file;
+}
+function readCustomCards_() {
+  const text = getCustomCardsFile_().getBlob().getDataAsString('UTF-8').replace(/^\uFEFF/,'');
+  const matrix = text.trim() ? Utilities.parseCsv(text) : [];
+  const headers = matrix.shift() || CUSTOM_CARD_COLUMNS_;
+  if (CUSTOM_CARD_COLUMNS_.some(k=>!headers.includes(k))) throw Error('Cabeçalho de monte_cards.csv inválido.');
+  const rows = matrix.filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(headers.map((k,i)=>[k,r[i] || ''])));
+  return CUSTOM_CARD_DEFAULTS_.map(base=>{
+    const saved = rows.find(r=>r.id===base.id);
+    return {...base,...saved,foto_arquivo_id:saved?.foto_arquivo_id || '',atualizado_em:saved?.atualizado_em || '',foto_padrao_url:base.foto_url,foto_url:saved?.foto_arquivo_id ? 'https://drive.google.com/thumbnail?id='+encodeURIComponent(saved.foto_arquivo_id)+'&sz=w1200' : base.foto_url};
+  });
+}
+function getCustomCardsPhotoFolder_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('CUSTOM_CARDS_PHOTOS_FOLDER_ID');
+  if (id) return DriveApp.getFolderById(id);
+  const root = DriveApp.getFolderById(DRIVE_FOLDER_ID_);
+  const found = root.getFoldersByName('fotos-monte-cards');
+  const folder = found.hasNext() ? found.next() : root.createFolder('fotos-monte-cards');
+  props.setProperty('CUSTOM_CARDS_PHOTOS_FOLDER_ID',folder.getId());
+  return folder;
+}
+function saveCustomCard_(actor,input) {
+  module_(actor,'products');
+  const id = String(input.id || ''), titulo = String(input.titulo || '').trim(), descricao = String(input.descricao || '').trim();
+  if (!CUSTOM_CARD_DEFAULTS_.some(c=>c.id===id)) throw Error('Card não encontrado.');
+  if (titulo.length<2 || titulo.length>100 || descricao.length>1000) throw Error('Informe título de 2 a 100 caracteres e descrição com até 1.000 caracteres.');
+  if (input.foto_data_url && input.usar_foto_padrao) throw Error('Escolha uma nova foto ou a foto original.');
+  return withLock_(()=>{
+    const rows = readCustomCards_(), index = rows.findIndex(c=>c.id===id), old = rows[index];
+    if (String(input.expected_updated_at || '')!==old.atualizado_em) throw Error('Card atualizado por outra sessão. Reabra a aba antes de salvar.');
+    let photo = old.foto_arquivo_id, created = null;
+    if (input.foto_data_url) {
+      const decoded = decodePhoto_(input.foto_data_url);
+      created = getCustomCardsPhotoFolder_().createFile(Utilities.newBlob(decoded.bytes,decoded.mime,'card-'+id+'-'+Utilities.getUuid()+'.'+decoded.extension));
+      try { created.setSharing(DriveApp.Access.ANYONE_WITH_LINK,DriveApp.Permission.VIEW); }
+      catch (error) { try {created.setTrashed(true);} catch (_) {} throw Error('Não foi possível disponibilizar a foto no site.'); }
+      photo = created.getId();
+    } else if (input.usar_foto_padrao === true) photo = '';
+    rows[index] = {...old,titulo,descricao,foto_arquivo_id:photo,atualizado_em:now_()};
+    try {getCustomCardsFile_().setContent(csv_(CUSTOM_CARD_COLUMNS_,rows));}
+    catch (error) {if(created)try{created.setTrashed(true);}catch(_){} throw error;}
+    if (old.foto_arquivo_id && old.foto_arquivo_id!==photo) try{DriveApp.getFileById(old.foto_arquivo_id).setTrashed(true);}catch(_){}
+    return {...rows[index],foto_url:photo ? 'https://drive.google.com/thumbnail?id='+encodeURIComponent(photo)+'&sz=w1200' : old.foto_padrao_url};
   });
 }
 
@@ -1793,7 +1854,7 @@ function deleteKit_(actor,id,version) {
 }
 
 // Leituras agrupadas: autenticação e permissões atuais em toda requisição.
-const PANEL_READ_ACTIONS_ = ['getSocialAdmin','getSiteAlertsAdmin','getDashboardStats','getDriveInventory','validateSession','listUsers','listClients','listSuppliers','listProducts','listKits','listKitProducts','listCoupons','listOrders','listFinanceReceivables','listFinancePayables','getSiteMenuAdmin','getModuleAccess','getMyProfile','getMyProfilePhoto','getUserPhotos'];
+const PANEL_READ_ACTIONS_ = ['listCustomCards','getSocialAdmin','getSiteAlertsAdmin','getDashboardStats','getDriveInventory','validateSession','listUsers','listClients','listSuppliers','listProducts','listKits','listKitProducts','listCoupons','listOrders','listFinanceReceivables','listFinancePayables','getSiteMenuAdmin','getModuleAccess','getMyProfile','getMyProfilePhoto','getUserPhotos'];
 function panelRead_(actor, reads) {
   if (!Array.isArray(reads) || !reads.length || reads.length > 20 || reads.some(read=>!read || !PANEL_READ_ACTIONS_.includes(read.action))) throw Error('Consulta agrupada inválida.');
   const user = publicUser_(actor);
@@ -1829,7 +1890,7 @@ function getDashboardStats_(actor) {
 function getDriveInventory_(actor) {
   admin_(actor);
   const props=PropertiesService.getScriptProperties();
-  const keys=['USERS_FILE_ID','SETTINGS_FILE_ID','CLIENTS_FILE_ID','SUPPLIERS_FILE_ID','PRODUCTS_FILE_ID','KITS_FILE_ID','COUPONS_FILE_ID','MENU_CONFIG_FILE_ID','MENU_CARDS_FILE_ID','ORDERS_FILE_ID','RECEIVABLES_FILE_ID','PAYABLES_FILE_ID'];
+  const keys=['USERS_FILE_ID','SETTINGS_FILE_ID','CLIENTS_FILE_ID','SUPPLIERS_FILE_ID','PRODUCTS_FILE_ID','CUSTOM_CARDS_FILE_ID','KITS_FILE_ID','COUPONS_FILE_ID','MENU_CONFIG_FILE_ID','MENU_CARDS_FILE_ID','ORDERS_FILE_ID','RECEIVABLES_FILE_ID','PAYABLES_FILE_ID'];
   const propertyById={};keys.forEach(key=>{const id=props.getProperty(key);if(id)propertyById[id]=key;});
   const files=DriveApp.getFolderById(DRIVE_FOLDER_ID_).getFiles(), rows=[];
   while(files.hasNext()) {
