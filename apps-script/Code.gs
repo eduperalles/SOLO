@@ -4,7 +4,7 @@ const FINANCE_COLUMNS_ = ['id','descricao','pessoa','categoria','valor','data_ve
 const CLIENT_COLUMNS_ = ['id','nome','email','whatsapp','data_cadastro','criado_em','atualizado_em'];
 const SUPPLIER_COLUMNS_ = ['website','avaliacao','id','fornecedor','email','whatsapp','endereco','cidade','uf','tipo_produto','observacoes','criado_em','atualizado_em'];
 const CUSTOM_CARD_DEFAULTS_ = [{"id": "paes", "titulo": "Pães Artesanais", "foto_url": "https://images.unsplash.com/photo-1549931319-a545dcf3bc73?q=80&w=2070&auto=format&fit=crop", "descricao": ""}, {"id": "queijos", "titulo": "Queijos Finos", "foto_url": "https://images.unsplash.com/photo-1452195100486-9cc805987862?q=80&w=2069&auto=format&fit=crop", "descricao": ""}, {"id": "charcutaria", "titulo": "Charcutaria", "foto_url": "https://acasadoprodutor.com.br/wp-content/uploads/2025/07/Como-e-feita-a-charcutaria.jpg", "descricao": ""}, {"id": "extras", "titulo": "Geleias & Extras", "foto_url": "https://images.tcdn.com.br/img/img_prod/1107609/geleia_de_morango_com_mel_43_1_daa40465f7fd9f8a301ec15acfbf7e62.jpg", "descricao": ""}, {"id": "pelucias", "titulo": "Pelúcias & Mimos", "foto_url": "https://http2.mlstatic.com/D_Q_NP_2X_910788-MLB104804149804_012026-T.webp", "descricao": ""}];
-const CUSTOM_CARD_COLUMNS_ = ['ordem','obrigatorio','id','titulo','descricao','foto_arquivo_id','atualizado_em'];
+const CUSTOM_CARD_COLUMNS_ = ['excluido','ordem','obrigatorio','id','titulo','descricao','foto_arquivo_id','atualizado_em'];
 const PRODUCT_COLUMNS_ = ['monte_habilitado','monte_categoria','monte_quantidade','quantidade','unidade_medida','id','nome','categoria','fornecedor_id','fornecedor_nome','preco_custo','preco_venda','margem_lucro','foto_arquivo_id','descricao','status','criado_em','atualizado_em'];
 const COUPON_COLUMNS_ = ['id','codigo','desconto_valor','tipo','valor_minimo','cliente_id','cliente_nome','limite_usos','usos_atuais','validade','status','criado_em','atualizado_em'];
 const MENU_CONFIG_COLUMNS_ = ['id','menu_titulo','secao_titulo','secao_subtitulo','ativo','atualizado_em'];
@@ -68,10 +68,12 @@ function dispatch_(request) {
   try { return dispatchAction_(request); } finally { PANEL_READ_MEMO_ = previous; }
 }
 function dispatchAction_(request, trustedActor) {
-  const publicActions = ['getCustomCards','getCustomCatalog','getSocialConfig','getInstagramFeed','getSiteAlerts','login','placeOrder','requestCustomerCode','verifyCustomerCode','customerOrders','customerLogout','getSiteMenuData','submitBudgetRequest','validateCoupon','recordVisit','getDailyVisits'];
+  const publicActions = ['getCustomCardPhoto','getCustomCards','getCustomCatalog','getSocialConfig','getInstagramFeed','getSiteAlerts','login','placeOrder','requestCustomerCode','verifyCustomerCode','customerOrders','customerLogout','getSiteMenuData','submitBudgetRequest','validateCoupon','recordVisit','getDailyVisits'];
   const actor = trustedActor || (publicActions.includes(request.action) ? null : auth_(request.token));
   switch (request.action) {
-    case 'getCustomCards': return readCustomCards_().map(c=>({id:c.id,titulo:c.titulo,descricao:c.descricao,foto_url:c.foto_url,ordem:c.ordem,obrigatorio:c.obrigatorio}));
+    case 'getCustomCardPhoto': return publicCustomCardPhoto_(request.id);
+    case 'deleteCustomCard': return deleteCustomCard_(actor,request.id,request.version);
+    case 'getCustomCards': return readCustomCards_().map(c=>({id:c.id,titulo:c.titulo,descricao:c.descricao,foto_url:c.foto_url,ordem:c.ordem,obrigatorio:c.obrigatorio,has_photo:!!c.foto_arquivo_id,foto_version:c.atualizado_em}));
     case 'listCustomCards': module_(actor,'products'); return readCustomCards_();
     case 'createCustomCard': return saveCustomCard_(actor,request.record || {},true);
     case 'saveCustomCard': return saveCustomCard_(actor,request.record || {});
@@ -485,17 +487,17 @@ function getCustomCardsFile_() {
   props.setProperty('CUSTOM_CARDS_FILE_ID',file.getId());
   return file;
 }
-function readCustomCards_() {
+function readCustomCards_(includeDeleted) {
   const text = getCustomCardsFile_().getBlob().getDataAsString('UTF-8').replace(/^\uFEFF/,'');
   const matrix = text.trim() ? Utilities.parseCsv(text) : [];
   const headers = matrix.shift() || CUSTOM_CARD_COLUMNS_;
-  if (CUSTOM_CARD_COLUMNS_.filter(k=>!['ordem','obrigatorio'].includes(k)).some(k=>!headers.includes(k))) throw Error('Cabeçalho de monte_cards.csv inválido.');
+  if (CUSTOM_CARD_COLUMNS_.filter(k=>!['excluido','ordem','obrigatorio'].includes(k)).some(k=>!headers.includes(k))) throw Error('Cabeçalho de monte_cards.csv inválido.');
   const rows = matrix.filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(headers.map((k,i)=>[k,r[i] || ''])));
   const all = [...CUSTOM_CARD_DEFAULTS_.map((base,index)=>({...base,ordem:index+1,obrigatorio:'0'})),...rows.filter(r=>!CUSTOM_CARD_DEFAULTS_.some(base=>base.id===r.id)).map((r,index)=>({id:r.id,foto_url:'',ordem:CUSTOM_CARD_DEFAULTS_.length+index+1}))];
   return all.map(base=>{
     const saved = rows.find(r=>r.id===base.id);
     return {...base,...saved,ordem:Number(saved?.ordem || base.ordem),obrigatorio:saved?.obrigatorio === '1' ? '1' : '0',foto_arquivo_id:saved?.foto_arquivo_id || '',atualizado_em:saved?.atualizado_em || '',foto_padrao_url:base.foto_url,foto_url:saved?.foto_arquivo_id ? 'https://drive.google.com/thumbnail?id='+encodeURIComponent(saved.foto_arquivo_id)+'&sz=w1200' : base.foto_url};
-  }).sort((a,b)=>a.ordem-b.ordem || a.id.localeCompare(b.id));
+  }).filter(card=>includeDeleted || card.excluido!=='1').sort((a,b)=>a.ordem-b.ordem || a.id.localeCompare(b.id));
 }
 function getCustomCardsPhotoFolder_() {
   const props = PropertiesService.getScriptProperties();
@@ -513,12 +515,12 @@ function saveCustomCard_(actor,input,creating) {
   if (titulo.length<2 || titulo.length>100 || descricao.length>1000) throw Error('Informe título de 2 a 100 caracteres e descrição com até 1.000 caracteres.');
   if (input.foto_data_url && input.usar_foto_padrao) throw Error('Escolha uma nova foto ou a foto original.');
   return withLock_(()=>{
-    const rows = readCustomCards_();
-    if (creating && rows.length>=50) throw Error('Limite de 50 cards atingido.');
+    const rows = readCustomCards_(true);
+    if (creating && rows.filter(c=>c.excluido!=='1').length>=50) throw Error('Limite de 50 cards atingido.');
     if (creating && !input.foto_data_url) throw Error('Selecione uma foto para o novo card.');
     if (creating) rows.push({id,foto_arquivo_id:'',foto_padrao_url:'',atualizado_em:'',ordem:rows.length+1,obrigatorio:'0'});
     const index=rows.findIndex(c=>c.id===id), old=rows[index];
-    if (!old) throw Error('Card não encontrado.');
+    if (!old || old.excluido==='1') throw Error('Card não encontrado.');
     const ordem=Number(input.ordem ?? old.ordem);
     const obrigatorio=input.obrigatorio === undefined ? old.obrigatorio : (input.obrigatorio === true || input.obrigatorio === '1' ? '1' : '0');
     if (!Number.isInteger(ordem) || ordem<1 || ordem>9999) throw Error('Informe uma posição de 1 a 9999.');
@@ -528,15 +530,38 @@ function saveCustomCard_(actor,input,creating) {
     if (input.foto_data_url) {
       const decoded = decodePhoto_(input.foto_data_url);
       created = getCustomCardsPhotoFolder_().createFile(Utilities.newBlob(decoded.bytes,decoded.mime,'card-'+id+'-'+Utilities.getUuid()+'.'+decoded.extension));
-      try { created.setSharing(DriveApp.Access.ANYONE_WITH_LINK,DriveApp.Permission.VIEW); }
-      catch (error) { try {created.setTrashed(true);} catch (_) {} throw Error('Não foi possível disponibilizar a foto no site.'); }
+      // Fotos de cards permanecem privadas; apenas a API do card entrega o conteúdo público.
       photo = created.getId();
     } else if (input.usar_foto_padrao === true) photo = '';
     rows[index] = {...old,titulo,descricao,ordem,obrigatorio,foto_arquivo_id:photo,atualizado_em:now_()};
     try {getCustomCardsFile_().setContent(csv_(CUSTOM_CARD_COLUMNS_,rows));}
     catch (error) {if(created)try{created.setTrashed(true);}catch(_){} throw error;}
     if (old.foto_arquivo_id && old.foto_arquivo_id!==photo) try{DriveApp.getFileById(old.foto_arquivo_id).setTrashed(true);}catch(_){}
-    return {...rows[index],foto_url:photo ? 'https://drive.google.com/thumbnail?id='+encodeURIComponent(photo)+'&sz=w1200' : old.foto_padrao_url};
+    return {...rows[index],has_photo:!!photo,foto_version:rows[index].atualizado_em,photo_data_url:input.foto_data_url || '',foto_url:photo ? 'https://drive.google.com/thumbnail?id='+encodeURIComponent(photo)+'&sz=w1200' : old.foto_padrao_url};
+  });
+}
+
+function publicCustomCardPhoto_(id) {
+  const card=readCustomCards_().find(c=>c.id===String(id || ''));
+  if (!card || !card.foto_arquivo_id) throw Error('Foto do card não encontrada.');
+  const file=DriveApp.getFileById(card.foto_arquivo_id);
+  if (file.isTrashed()) throw Error('Foto do card indisponível.');
+  const blob=file.getBlob(), bytes=blob.getBytes(), mime=blob.getContentType();
+  if (!['image/jpeg','image/png'].includes(mime) || !bytes.length || bytes.length>300000) throw Error('Foto do card inválida.');
+  return {photo_data_url:'data:'+mime+';base64,'+Utilities.base64Encode(bytes),version:card.atualizado_em};
+}
+function deleteCustomCard_(actor,id,version) {
+  module_(actor,'products');
+  return withLock_(()=>{
+    const rows=readCustomCards_(true), card=rows.find(c=>c.id===String(id || '') && c.excluido!=='1');
+    if (!card) throw Error('Card não encontrado.');
+    if (String(version || '')!==card.atualizado_em) throw Error('Card atualizado por outra sessão. Reabra a aba antes de excluir.');
+    const linked=readProducts_().filter(p=>p.monte_categoria===card.id);
+    if (linked.length) throw Error('Este card está vinculado a '+linked.length+' produto(s). Altere o card desses produtos antes de excluir.');
+    // Tombstone impede que um card original reapareça e permite recuperação administrativa.
+    card.excluido='1';card.atualizado_em=now_();
+    getCustomCardsFile_().setContent(csv_(CUSTOM_CARD_COLUMNS_,rows));
+    return {deleted:true};
   });
 }
 

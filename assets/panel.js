@@ -1145,12 +1145,28 @@
     </section>`;
 
     workspace.insertAdjacentHTML('beforeend', `<section class="content-card users-tab-panel" data-prods-panel="custom" ${productsTab === 'custom' ? '' : 'hidden'}><div class="card-head"><div><h2>Monte o seu</h2><p>Edite um produto para configurar seu card e quantidade inicial. Apenas produtos ativos e habilitados aparecem no site.</p></div></div>${products.filter(p=>p.monte_habilitado === '1').map(p=>`<div class="card-head"><div><b>${escapeHtml(p.nome)}</b><p>${escapeHtml(p.monte_categoria)} · ${escapeHtml(p.monte_quantidade)} ${escapeHtml(p.unidade_medida)} · ${money(Math.round(Number(p.preco_venda)*100*Number(p.monte_quantidade)/Number(p.quantidade))/100)} · ${escapeHtml(p.status)}</p></div><button type="button" class="tiny-button" data-prod-edit="${escapeHtml(p.id)}">Configurar</button></div>`).join('') || '<p>Nenhum produto habilitado. Marque “Habilitar Monte o seu” no cadastro.</p>'}</section>`);
-    workspace.insertAdjacentHTML('beforeend', `<section class="content-card users-tab-panel" data-prods-panel="cards" ${productsTab === 'cards' ? '' : 'hidden'}><div class="card-head"><div><h2>Cards do Monte o seu</h2><p>Cadastre subcategorias, escolha a posição e defina quais são obrigatórias nos pedidos personalizados.</p></div><button class="button" type="button" id="new-custom-card">Novo card</button></div><div class="custom-card-editors">${[{id:"novo",titulo:"",descricao:"",ordem:customCards.length+1,obrigatorio:"0",foto_url:"../1.png",novo:true},...customCards].map(card=>`<form class="custom-card-editor" data-custom-card="${escapeHtml(card.id)}" style="order:${card.novo ? -1 : card.ordem}" ${card.novo ? 'hidden' : ''}><img class="custom-card-cover" src="${escapeHtml(card.foto_url)}" alt="${escapeHtml(card.titulo)}"><div class="custom-card-fields"><div class="field"><label for="card-title-${card.id}">${card.novo ? 'Cadastrar novo card' : 'Título do card'}</label><input id="card-title-${card.id}" name="titulo" value="${escapeHtml(card.titulo)}" minlength="2" maxlength="100" required></div><div class="field"><label for="card-order-${card.id}">Posição no Monte o seu</label><input id="card-order-${card.id}" name="ordem" type="number" min="1" max="9999" step="1" value="${card.ordem}" required><small class="helper">Menores números aparecem primeiro.</small></div><label class="access-module"><input type="checkbox" name="obrigatorio" ${card.obrigatorio === '1' ? 'checked' : ''}><span><b>Exigir pelo menos um item deste card</b><small>Ex.: Embalagens. O cliente precisa escolher uma opção para finalizar o Monte o seu.</small></span></label><div class="field"><label for="card-description-${card.id}">Descrição</label><textarea id="card-description-${card.id}" name="descricao" maxlength="1000" rows="3">${escapeHtml(card.descricao)}</textarea></div><div class="field"><label for="card-photo-${card.id}">Nova foto</label><input id="card-photo-${card.id}" name="foto" type="file" accept="image/jpeg,image/png" ${card.novo ? 'required' : ''}><small class="helper">JPEG ou PNG. A nova foto será enviada ao Google Drive ao salvar.</small></div><div class="form-actions">${card.foto_padrao_url ? '<button class="tiny-button" type="button" data-original-photo>Usar foto original</button>' : ''}<button class="button" type="submit">${card.novo ? 'Cadastrar card' : 'Salvar card'}</button></div><p class="helper" role="status" data-card-status></p></div></form>`).join('')}</div></section>`);
+    workspace.insertAdjacentHTML('beforeend', `<section class="content-card users-tab-panel" data-prods-panel="cards" ${productsTab === 'cards' ? '' : 'hidden'}><div class="card-head"><div><h2>Cards do Monte o seu</h2><p>Cadastre subcategorias, escolha a posição e defina quais são obrigatórias nos pedidos personalizados.</p></div><button class="button" type="button" id="new-custom-card">Novo card</button></div><div class="custom-card-editors">${[{id:"novo",titulo:"",descricao:"",ordem:customCards.length+1,obrigatorio:"0",foto_url:"../1.png",novo:true},...customCards].map(card=>`<form class="custom-card-editor" data-custom-card="${escapeHtml(card.id)}" style="order:${card.novo ? -1 : card.ordem}" ${card.novo ? 'hidden' : ''}><img class="custom-card-cover" data-card-photo="${escapeHtml(card.id)}" src="${escapeHtml(card.foto_arquivo_id ? '../1.png' : (card.foto_url || '../1.png'))}" alt="${escapeHtml(card.titulo)}"><div class="custom-card-fields"><div class="field"><label for="card-title-${card.id}">${card.novo ? 'Cadastrar novo card' : 'Título do card'}</label><input id="card-title-${card.id}" name="titulo" value="${escapeHtml(card.titulo)}" minlength="2" maxlength="100" required></div><div class="field"><label for="card-order-${card.id}">Posição no Monte o seu</label><input id="card-order-${card.id}" name="ordem" type="number" min="1" max="9999" step="1" value="${card.ordem}" required><small class="helper">Menores números aparecem primeiro.</small></div><label class="access-module"><input type="checkbox" name="obrigatorio" ${card.obrigatorio === '1' ? 'checked' : ''}><span><b>Exigir pelo menos um item deste card</b><small>Ex.: Embalagens. O cliente precisa escolher uma opção para finalizar o Monte o seu.</small></span></label><div class="field"><label for="card-description-${card.id}">Descrição</label><textarea id="card-description-${card.id}" name="descricao" maxlength="1000" rows="3">${escapeHtml(card.descricao)}</textarea></div><div class="field"><label for="card-photo-${card.id}">Nova foto</label><input id="card-photo-${card.id}" name="foto" type="file" accept="image/jpeg,image/png,image/webp" ${card.novo ? 'required' : ''}><small class="helper">JPEG, PNG ou WebP. A nova foto será enviada ao Google Drive ao salvar.</small></div><div class="form-actions">${!card.novo ? '<button class="tiny-button danger" type="button" data-delete-custom-card>Excluir card</button>' : ''}${card.foto_padrao_url ? '<button class="tiny-button" type="button" data-original-photo>Usar foto original</button>' : ''}<button class="button" type="submit">${card.novo ? 'Cadastrar card' : 'Salvar card'}</button></div><p class="helper" role="status" data-card-status></p></div></form>`).join('')}</div></section>`);
     bindProductActions();
     bindCustomCardEditors();
   }
 
+  async function readCustomCardImage(file) {
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>20*1024*1024) throw Error('Escolha uma imagem JPEG, PNG ou WebP de até 20 MB.');
+    let data=await readAndResizeImage(file);
+    if(data.length<=400000)return data;
+    const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('Não foi possível ler a imagem.'));img.src=data;});
+    const canvas=document.createElement('canvas');let width=img.width,height=img.height;
+    for(let attempt=0;attempt<8;attempt++){
+      canvas.width=width;canvas.height=height;canvas.getContext('2d').drawImage(img,0,0,width,height);
+      data=canvas.toDataURL('image/jpeg',Math.max(.45,.75-attempt*.08));
+      if(data.length<=400000)return data;
+      width=Math.max(1,Math.round(width*.8));height=Math.max(1,Math.round(height*.8));
+    }
+    throw Error('Não foi possível reduzir esta imagem. Escolha outra foto.');
+  }
+
   function bindCustomCardEditors() {
+    window.SoloCardPhotos?.hydrate(workspace,customCards);
     document.querySelector('#new-custom-card')?.addEventListener('click',()=>{const form=workspace.querySelector('[data-custom-card="novo"]');form.hidden=false;form.elements.titulo.focus();});
     workspace.querySelectorAll('[data-custom-card]').forEach(form=>{
       let card = customCards.find(c=>c.id===form.dataset.customCard) || {id:'',atualizado_em:'',novo:true}, photo = '', original = false, processing = false;
@@ -1158,12 +1174,18 @@
       form.elements.foto.addEventListener('change',async()=>{
         const file = form.elements.foto.files?.[0]; if(!file)return;
         processing=true; submit.disabled=true; status.textContent='Preparando foto…';
-        try {photo=await readAndResizeImage(file); original=false;form.elements.foto.required=false;form.querySelector('img').src=photo;status.textContent='Nova foto pronta. Clique em Salvar card para publicar.';}
+        try {photo=await readCustomCardImage(file); original=false;form.elements.foto.required=false;form.querySelector('img').dataset.cardPhotoKey='local-preview';form.querySelector('img').src=photo;status.textContent='Nova foto pronta. Clique em Salvar card para publicar.';}
         catch(error){status.textContent=error.message;toast(error.message,true);}
         finally{processing=false;submit.disabled=false;form.elements.foto.value='';}
       });
       form.querySelector('[data-original-photo]')?.addEventListener('click',()=>{
-        if(processing)return;photo='';original=true;form.querySelector('img').src=card.foto_padrao_url;status.textContent='Foto original selecionada. Salve para confirmar.';
+        if(processing)return;photo='';original=true;form.querySelector('img').dataset.cardPhotoKey='local-preview';form.querySelector('img').src=card.foto_padrao_url;status.textContent='Foto original selecionada. Salve para confirmar.';
+      });
+      form.querySelector('[data-delete-custom-card]')?.addEventListener('click',async()=>{
+        if(processing || !confirm('Excluir o card “'+card.titulo+'”? Produtos vinculados precisam ser transferidos para outro card antes da exclusão.'))return;
+        const controls=[...form.querySelectorAll('input,textarea,button')];controls.forEach(c=>c.disabled=true);status.textContent='Excluindo card…';
+        try{await api('deleteCustomCard',{id:card.id,version:card.atualizado_em});productsTab='cards';await loadProductsPage();toast('Card excluído.');}
+        catch(error){status.textContent=error.message;toast(error.message,true);controls.forEach(c=>c.disabled=false);}
       });
       form.addEventListener('submit',async event=>{
         event.preventDefault();if(processing || !form.reportValidity())return;
@@ -1171,7 +1193,7 @@
         if(photo)record.foto_data_url=photo;else if(original)record.usar_foto_padrao=true;
         const controls=[...form.querySelectorAll('input,textarea,button')];controls.forEach(c=>c.disabled=true);status.textContent=photo ? 'Enviando foto e salvando card…' : 'Salvando card…';
         try {if(card.novo){await api('createCustomCard',{record});productsTab='cards';await loadProductsPage();toast('Novo card cadastrado. Vincule os produtos a ele no cadastro.');return;}
-          card=await api('saveCustomCard',{record});customCards[customCards.findIndex(c=>c.id===card.id)]=card;customCards.sort((a,b)=>a.ordem-b.ordem || a.id.localeCompare(b.id));form.style.order=card.ordem;photo='';original=false;form.querySelector('img').src=card.foto_url;status.textContent='Card salvo. A atualização já está disponível no site.';toast('Card salvo com sucesso.');
+          card=await api('saveCustomCard',{record});customCards[customCards.findIndex(c=>c.id===card.id)]=card;customCards.sort((a,b)=>a.ordem-b.ordem || a.id.localeCompare(b.id));form.style.order=card.ordem;photo='';original=false;if(card.photo_data_url)form.querySelector('img').src=card.photo_data_url;else window.SoloCardPhotos?.load(form.querySelector('img'),card);status.textContent='Card salvo. A atualização já está disponível no site.';toast('Card salvo com sucesso.');
           const select=document.querySelector('#prod-monte-category'),selected=select.value;select.innerHTML='<option value="">Selecione o card</option>'+customCards.map(c=>`<option value="${escapeHtml(c.id)}">${escapeHtml(c.titulo)}</option>`).join('');select.value=selected;
         } catch(error){status.textContent=error.message;toast(error.message,true);}
         finally{controls.forEach(c=>c.disabled=false);}

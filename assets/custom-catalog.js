@@ -3,7 +3,8 @@
   const money = value => value.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
   const price = (item, amount) => Math.round(item.basePrice * 100 * amount / item.baseQuantity) / 100;
   renderCustomCategories = function () {
-    document.getElementById('categories').innerHTML = customCategories.map((cat,index) => (cat.items.length || cat.required) ? `<div class="category-card" role="button" tabindex="0" data-custom-category="${index}" aria-label="Ver opções de ${escape(cat.name)}"><div class="category-img"><img src="${escape(cat.img)}" alt="${escape(cat.name)}"></div><div class="category-overlay"><h3>${escape(cat.name)}</h3>${cat.required ? '<span style="margin-bottom:12px">Escolha obrigatória</span>' : ''}${cat.desc ? `<p style="color:white;margin:0 16px 12px;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${escape(cat.desc)}</p>` : ''}<span>Ver opções</span></div></div>` : '').join('');
+    document.getElementById('categories').innerHTML = customCategories.map((cat,index) => (cat.items.length || cat.required) ? `<div class="category-card" role="button" tabindex="0" data-custom-category="${index}" aria-label="Ver opções de ${escape(cat.name)}"><div class="category-img"><img data-card-photo="${escape(cat.id)}" src="${escape(cat.img || '1.png')}" alt="${escape(cat.name)}"></div><div class="category-overlay"><h3>${escape(cat.name)}</h3>${cat.required ? '<span style="margin-bottom:12px">Escolha obrigatória</span>' : ''}${cat.desc ? `<p style="color:white;margin:0 16px 12px;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${escape(cat.desc)}</p>` : ''}<span>Ver opções</span></div></div>` : '').join('');
+    window.SoloCardPhotos?.hydrate(document.getElementById('categories'),customCategories.map(c=>({...c.photo,id:c.id})));
   };
   const categoriesContainer = document.getElementById('categories');
   categoriesContainer.addEventListener('click',event=>{
@@ -67,7 +68,7 @@
         if(!value.ok || !Array.isArray(value.data))throw Error('Catálogo indisponível');
         return value;
       }));
-      customCategories.splice(0,customCategories.length,...cards.data.map(card=>({id:card.id,name:card.titulo,img:card.foto_url,desc:card.descricao,required:card.obrigatorio==='1',order:Number(card.ordem),dynamic:true,items:result.data.filter(p=>p.categoria===card.id).map(p=>({id:p.id,name:escape(p.nome),desc:p.descricao,img:p.foto_url,dynamic:true,category:p.categoria,integer:['un','pct','cx','dz'].includes(p.unidade_medida),unit:p.unidade_medida,basePrice:Number(p.preco_venda),baseQuantity:Number(p.quantidade),porcao:Number(p.monte_quantidade)}))})).sort((a,b)=>a.order-b.order || a.id.localeCompare(b.id)));
+      customCategories.splice(0,customCategories.length,...cards.data.map(card=>({id:card.id,name:card.titulo,img:card.has_photo ? '1.png' : card.foto_url,desc:card.descricao,required:card.obrigatorio==='1',order:Number(card.ordem),dynamic:true,photo:card,items:result.data.filter(p=>p.categoria===card.id).map(p=>({id:p.id,name:escape(p.nome),desc:p.descricao,img:p.foto_url,dynamic:true,category:p.categoria,integer:['un','pct','cx','dz'].includes(p.unidade_medida),unit:p.unidade_medida,basePrice:Number(p.preco_venda),baseQuantity:Number(p.quantidade),porcao:Number(p.monte_quantidade)}))})).sort((a,b)=>a.order-b.order || a.id.localeCompare(b.id)));
       catalogReady=true;
       renderCustomCategories();
       if (!result.data.length && !customCategories.some(c=>c.required)) container.innerHTML = '<p role="status">Em breve, novas opções para montar sua experiência.</p>';
